@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 import { useLogout, useMe, useUpdateMe } from "@/features/auth/session";
-import { applyLocale } from "@/shared/i18n";
 import { Button } from "@/shared/ui/button";
 import { JobTypeChoices } from "@/shared/ui/JobTypeChoices";
 
@@ -14,9 +13,9 @@ export function SettingsPage() {
 
   return (
     <div className="max-w-2xl space-y-6">
-      <h1 className="text-2xl font-semibold">{t("settings.title")}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t("settings.title")}</h1>
 
-      <section className="rounded-card border border-border bg-surface p-5" aria-labelledby="profile-h">
+      <section className="jj-surface-card rounded-card border border-border bg-surface p-5" aria-labelledby="profile-h">
         <h2 id="profile-h" className="font-semibold">
           {t("settings.profile")}
         </h2>
@@ -29,7 +28,7 @@ export function SettingsPage() {
         </dl>
       </section>
 
-      <section className="rounded-card border border-border bg-surface p-5">
+      <section className="jj-surface-card rounded-card border border-border bg-surface p-5">
         <JobTypeChoices
           legend={t("settings.jobTypes")}
           value={me.defaultJobTypes}
@@ -37,33 +36,7 @@ export function SettingsPage() {
         />
       </section>
 
-      <section className="rounded-card border border-border bg-surface p-5">
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">{t("settings.language")}</legend>
-          <div className="flex gap-2">
-            {(["th", "en"] as const).map((loc) => (
-              <label
-                key={loc}
-                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-input-border px-4 has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
-              >
-                <input
-                  type="radio"
-                  name="locale"
-                  className="accent-[var(--jj-primary)]"
-                  checked={me.locale === loc}
-                  onChange={() => {
-                    applyLocale(loc);
-                    update.mutate({ locale: loc });
-                  }}
-                />
-                {loc === "th" ? t("settings.languageTh") : t("settings.languageEn")}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      </section>
-
-      <section className="rounded-card border border-border bg-surface p-5" aria-labelledby="notifications-h">
+      <section className="jj-surface-card rounded-card border border-border bg-surface p-5" aria-labelledby="notifications-h">
         <h2 id="notifications-h" className="font-semibold">
           {t("settings.notifications")}
         </h2>
@@ -88,7 +61,7 @@ export function SettingsPage() {
         {update.isSuccess ? <span className="text-text-muted">{t("settings.saved")}</span> : null}
       </div>
 
-      <section className="rounded-card border border-border bg-surface p-5">
+      <section className="jj-surface-card rounded-card border border-border bg-surface p-5">
         <h2 className="font-semibold">{t("settings.account")}</h2>
         <Button variant="secondary" className="mt-3" onClick={() => logout.mutate()} disabled={logout.isPending}>
           {t("header.logout")}

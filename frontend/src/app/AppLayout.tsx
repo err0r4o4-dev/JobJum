@@ -2,7 +2,7 @@ import { CalendarDays, FileText, Home, ListChecks, LogOut, Plus, Search, Setting
 import { DropdownMenu } from "radix-ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { AddApplicationDialog } from "@/features/applications/AddApplicationDialog";
 import type { Application } from "@/features/applications/api";
 import { useLogout, useMe, useUpdateMe } from "@/features/auth/session";
@@ -25,6 +25,8 @@ const navItems = [
 export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; floating?: ReactNode }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const isApplicationsList = pathname === "/app/applications";
   const me = useMe().data;
   const logout = useLogout();
   const updateMe = useUpdateMe();
@@ -115,23 +117,24 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
             <span>{t("app.name")}</span>
           </Link>
           <div className="min-w-0 flex-1">
-            {headerExtra ?? (
-              <form onSubmit={submitHeaderSearch} className="hidden max-w-sm sm:block">
-                <label htmlFor="header-app-search" className="sr-only">
-                  {t("applications.searchPlaceholder")}
-                </label>
-                <div className="relative">
-                  <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-text-muted" />
-                  <input
-                    id="header-app-search"
-                    value={headerQuery}
-                    onChange={(e) => setHeaderQuery(e.target.value)}
-                    placeholder={t("applications.searchPlaceholder")}
-                    className="h-9 w-full rounded-full border border-border bg-surface-raised pr-4 pl-10 text-sm text-text placeholder:text-text-muted transition-colors focus-visible:border-primary"
-                  />
-                </div>
-              </form>
-            )}
+            {headerExtra ??
+              (!isApplicationsList ? (
+                <form onSubmit={submitHeaderSearch} className="hidden max-w-sm sm:block">
+                  <label htmlFor="header-app-search" className="sr-only">
+                    {t("applications.searchPlaceholder")}
+                  </label>
+                  <div className="relative">
+                    <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-text-muted" />
+                    <input
+                      id="header-app-search"
+                      value={headerQuery}
+                      onChange={(e) => setHeaderQuery(e.target.value)}
+                      placeholder={t("applications.searchPlaceholder")}
+                      className="h-9 w-full rounded-full border border-border bg-surface-raised pr-4 pl-10 text-sm text-text placeholder:text-text-muted transition-colors focus-visible:border-primary"
+                    />
+                  </div>
+                </form>
+              ) : null)}
           </div>
           <Button asChild variant="secondary" size="sm" className="hidden sm:inline-flex">
             <Link to="/app#todo">
@@ -216,14 +219,18 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
           ) : null}
         </div>
 
-        {/* ปุ่มลอย "+ เพิ่มงาน" เปิดได้จากทุกหน้าใน /app */}
-        <div className="fixed right-4 bottom-20 z-30 lg:right-6 lg:bottom-6">
-          {floating}
-          <Button size="lg" className="shadow-lg" onClick={() => openAddJob()}>
-            <Plus aria-hidden />
-            {t("common.addJob")}
-          </Button>
-        </div>
+        {/* ปุ่มลอย "+ เพิ่มงาน" เปิดได้จากทุกหน้าใน /app (ซ่อนใน /app/applications เพราะมีปุ่มบนหัวหน้าแล้ว) */}
+        {floating || !isApplicationsList ? (
+          <div className="fixed right-4 bottom-20 z-30 lg:right-6 lg:bottom-6">
+            {floating}
+            {!isApplicationsList ? (
+              <Button size="lg" className="shadow-lg" onClick={() => openAddJob()}>
+                <Plus aria-hidden />
+                {t("common.addJob")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       {/* แถบนำทางด้านล่างบนมือถือ */}
