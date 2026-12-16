@@ -60,6 +60,127 @@ paths:
               schema: { $ref: "#/components/schemas/Me" }
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
+  /duplicate-check:
+    post:
+      summary: เช็กก่อนยื่น (URL → โดเมนบริษัท → ชื่อหรือชื่อเรียกอื่น)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DuplicateCheckRequest" }
+      responses:
+        "200":
+          description: ผลเช็กซ้ำ
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DuplicateCheckResult" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /companies/{id}/aliases:
+    post:
+      summary: บันทึกชื่อเรียกอื่นหลังผู้ใช้ยืนยันว่าเป็นบริษัทเดียวกัน
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [alias]
+              properties:
+                alias: { type: string }
+      responses:
+        "201":
+          description: บันทึกแล้ว
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CompanyAlias" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /applications:
+    get:
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/ApplicationStatus" } }
+        - { name: jobType, in: query, schema: { $ref: "#/components/schemas/JobType" } }
+        - { name: silent, in: query, schema: { type: boolean } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: sort, in: query, schema: { type: string, enum: [updated, deadline] } }
+      responses:
+        "200":
+          description: รายการใบสมัครและตัวนับตามสถานะ
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApplicationList" }
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateApplication" }
+      responses:
+        "201":
+          description: ใบสมัครที่สร้างแล้ว
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Application" }
+        "400": { $ref: "#/components/responses/Error" }
+  /applications/{id}:
+    get:
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: รายละเอียดใบสมัครพร้อม Timeline
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApplicationDetail" }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PatchApplication" }
+      responses:
+        "200":
+          description: ใบสมัครหลังแก้ไข
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Application" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: ลบแล้ว }
+        "404": { $ref: "#/components/responses/Error" }
+  /applications/{id}/status:
+    post:
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { $ref: "#/components/schemas/ApplicationStatus" }
+                appliedDate: { type: [string, "null"], format: date }
+      responses:
+        "200":
+          description: ใบสมัครหลังเปลี่ยนสถานะ
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Application" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     session:
@@ -109,3 +230,155 @@ components:
         locale: { $ref: "#/components/schemas/Locale" }
         emailNotificationsEnabled: { type: boolean }
         onboarded: { type: boolean }
+    ApplicationStatus:
+      type: string
+      enum: [interested, waiting, interview, offer, accepted, rejected, declined, withdrawn]
+    InitialStatus:
+      type: string
+      enum: [interested, waiting]
+    DuplicateCheckRequest:
+      type: object
+      required: [query]
+      properties:
+        query: { type: string }
+        companyName: { type: [string, "null"] }
+    DuplicateCheckResult:
+      type: object
+      required: [outcome, matchedBy, company, applications, candidates, input]
+      properties:
+        outcome:
+          type: string
+          enum: [not_found, same_position, same_company, interested, similar]
+        matchedBy: { type: [string, "null"], enum: [url, domain, name, null] }
+        company:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [id, name]
+              properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+        applications:
+          type: array
+          items: { $ref: "#/components/schemas/MatchedApplication" }
+        candidates:
+          type: array
+          items:
+            type: object
+            required: [companyId, name, score]
+            properties:
+              companyId: { type: string, format: uuid }
+              name: { type: string }
+              score: { type: number }
+        input:
+          type: object
+          required: [isUrl, sharedDomain]
+          properties:
+            isUrl: { type: boolean }
+            normalizedUrl: { type: string }
+            domain: { type: string }
+            sharedDomain: { type: boolean }
+    MatchedApplication:
+      type: object
+      required: [id, companyName, position, jobType, status, appliedDate, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        companyName: { type: string }
+        position: { type: string }
+        jobType: { $ref: "#/components/schemas/JobType" }
+        status: { $ref: "#/components/schemas/ApplicationStatus" }
+        appliedDate: { type: [string, "null"], format: date }
+        updatedAt: { type: string, format: date-time }
+    CompanyAlias:
+      type: object
+      required: [id, companyId, alias]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        alias: { type: string }
+    Application:
+      type: object
+      required: [id, companyId, companyName, position, jobType, url, channel, location, salaryMin, salaryMax, status, deadlineDate, appliedDate, followUpDate, notes, isSilent, statusUpdatedAt, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        companyName: { type: string }
+        position: { type: string }
+        jobType: { $ref: "#/components/schemas/JobType" }
+        url: { type: [string, "null"] }
+        channel: { type: [string, "null"] }
+        location: { type: [string, "null"] }
+        salaryMin: { type: [integer, "null"] }
+        salaryMax: { type: [integer, "null"] }
+        status: { $ref: "#/components/schemas/ApplicationStatus" }
+        deadlineDate: { type: [string, "null"], format: date }
+        appliedDate: { type: [string, "null"], format: date }
+        followUpDate: { type: [string, "null"], format: date }
+        notes: { type: string }
+        isSilent: { type: boolean }
+        statusUpdatedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ApplicationEvent:
+      type: object
+      required: [id, fromStatus, toStatus, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        fromStatus: { type: [string, "null"] }
+        toStatus: { $ref: "#/components/schemas/ApplicationStatus" }
+        createdAt: { type: string, format: date-time }
+    ApplicationDetail:
+      allOf:
+        - $ref: "#/components/schemas/Application"
+        - type: object
+          required: [events]
+          properties:
+            events:
+              type: array
+              items: { $ref: "#/components/schemas/ApplicationEvent" }
+    ApplicationList:
+      type: object
+      required: [items, counts, silentCount, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Application" }
+        counts:
+          type: object
+          additionalProperties: { type: integer }
+        silentCount: { type: integer }
+        total: { type: integer }
+    CreateApplication:
+      type: object
+      required: [position, jobType, status]
+      properties:
+        companyId: { type: [string, "null"], format: uuid }
+        companyName: { type: [string, "null"] }
+        position: { type: string }
+        jobType: { $ref: "#/components/schemas/JobType" }
+        status: { $ref: "#/components/schemas/InitialStatus" }
+        url: { type: [string, "null"] }
+        channel: { type: [string, "null"] }
+        location: { type: [string, "null"] }
+        salaryMin: { type: [integer, "null"] }
+        salaryMax: { type: [integer, "null"] }
+        deadlineDate: { type: [string, "null"], format: date }
+        appliedDate: { type: [string, "null"], format: date }
+        followUpDate: { type: [string, "null"], format: date }
+        notes: { type: [string, "null"] }
+    PatchApplication:
+      type: object
+      properties:
+        companyId: { type: [string, "null"], format: uuid }
+        companyName: { type: [string, "null"] }
+        position: { type: string }
+        jobType: { $ref: "#/components/schemas/JobType" }
+        url: { type: [string, "null"] }
+        channel: { type: [string, "null"] }
+        location: { type: [string, "null"] }
+        salaryMin: { type: [integer, "null"] }
+        salaryMax: { type: [integer, "null"] }
+        deadlineDate: { type: [string, "null"], format: date }
+        appliedDate: { type: [string, "null"], format: date }
+        followUpDate: { type: [string, "null"], format: date }
+        notes: { type: string }

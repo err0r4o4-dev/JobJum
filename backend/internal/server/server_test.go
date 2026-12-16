@@ -53,6 +53,27 @@ func TestUnknownAPIRouteIs404JSON(t *testing.T) {
 	env.Do(http.MethodGet, "/api/nope", nil, nil).Expect(t, http.StatusNotFound)
 }
 
+func TestDuplicateCheckIsRateLimitedPerUser(t *testing.T) {
+	env := apitest.New(t)
+	alice := env.Login("alice")
+	bob := env.Login("bob")
+	limited := 0
+	for i := 0; i < 60; i++ {
+		r := env.Do(http.MethodPost, "/api/duplicate-check", map[string]any{"query": "Agoda"}, &alice)
+		if r.Code == http.StatusTooManyRequests {
+			limited++
+			var body map[string]any
+			if err := json.Unmarshal(r.Body, &body); err != nil || body["error"] != "too_many_requests" {
+				t.Fatalf("429 body = %s", r.Body)
+			}
+		}
+	}
+	if limited == 0 {
+		t.Fatal("expected some requests to be rate limited")
+	}
+	env.Do(http.MethodPost, "/api/duplicate-check", map[string]any{"query": "Agoda"}, &bob).Expect(t, http.StatusOK)
+}
+
 func TestOversizedBodyIsRejected(t *testing.T) {
 	env := apitest.New(t)
 	u := env.Login("alice")

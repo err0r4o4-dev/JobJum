@@ -1,14 +1,18 @@
-import { CalendarDays, Home, ListChecks, LogOut, Moon, Settings, Sun, FileText } from "lucide-react";
+import { CalendarDays, FileText, Home, ListChecks, LogOut, Moon, Plus, Search, Settings, Sun, X } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, Outlet } from "react-router";
+import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { AddApplicationDialog } from "@/features/applications/AddApplicationDialog";
+import type { Application } from "@/features/applications/api";
 import { useLogout, useMe, useUpdateMe } from "@/features/auth/session";
+import type { CheckContinuePayload } from "@/features/duplicate-check/DuplicateCheckPanel";
 import { OnboardingDialog } from "@/features/onboarding/OnboardingDialog";
 import { applyLocale } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { useTheme } from "@/shared/theme/theme";
 import { Button } from "@/shared/ui/button";
+import { AddJobContext } from "./AddJobContext";
 
 const navItems = [
   { to: "/app", end: true, icon: Home, key: "nav.today" },
@@ -19,18 +23,36 @@ const navItems = [
 
 export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; floating?: ReactNode }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const me = useMe().data;
   const { theme, toggle } = useTheme();
   const logout = useLogout();
   const updateMe = useUpdateMe();
   const nextLocale = me?.locale === "en" ? "th" : "en";
 
+  const [headerQuery, setHeaderQuery] = useState("");
+  const [addOpen, setAddOpen] = useState(false);
+  const [addPrefill, setAddPrefill] = useState<CheckContinuePayload | null>(null);
+  const [savedToast, setSavedToast] = useState<Application | null>(null);
+
+  const openAddJob = (prefill?: CheckContinuePayload) => {
+    setAddPrefill(prefill ?? null);
+    setAddOpen(true);
+  };
+
   const switchLanguage = () => {
     applyLocale(nextLocale);
     updateMe.mutate({ locale: nextLocale });
   };
 
+  const submitHeaderSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = headerQuery.trim();
+    void navigate(q ? `/app/applications?q=${encodeURIComponent(q)}` : "/app/applications");
+  };
+
   return (
+    <AddJobContext.Provider value={{ openAddJob }}>
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-control focus:bg-surface focus:p-2">
         {t("common.skipToContent")}
@@ -74,7 +96,25 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
           <Link to="/app" className="text-lg font-semibold lg:hidden">
             {t("app.name")}
           </Link>
-          <div className="min-w-0 flex-1">{headerExtra}</div>
+          <div className="min-w-0 flex-1">
+            {headerExtra ?? (
+              <form onSubmit={submitHeaderSearch} className="hidden max-w-xs sm:block">
+                <label htmlFor="header-app-search" className="sr-only">
+                  {t("applications.searchPlaceholder")}
+                </label>
+                <div className="relative">
+                  <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-muted" />
+                  <input
+                    id="header-app-search"
+                    value={headerQuery}
+                    onChange={(e) => setHeaderQuery(e.target.value)}
+                    placeholder={t("applications.searchPlaceholder")}
+                    className="h-9 w-full rounded-control border border-border bg-surface-raised pr-3 pl-9 text-sm text-text placeholder:text-text-muted focus-visible:border-primary"
+                  />
+                </div>
+              </form>
+            )}
+          </div>
           <Button asChild variant="secondary" size="sm" className="hidden sm:inline-flex">
             <Link to="/app#todo">
               <ListChecks aria-hidden />
@@ -138,7 +178,41 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
           <Outlet />
         </main>
-        {floating}
+
+        {/* แจ้งว่าบันทึกแล้ว พร้อมลิงก์ไปหน้ารายละเอียด (DESIGN.md › A3, A5) */}
+        <div aria-live="polite" className="fixed right-4 bottom-20 z-40 lg:bottom-20">
+          {savedToast ? (
+            <div className="flex items-center gap-3 rounded-card border border-border bg-surface px-4 py-3 text-sm shadow-lg">
+              <span>
+                {t("applications.savedToast")}: <strong>{savedToast.companyName}</strong>
+              </span>
+              <Link
+                to={`/app/applications/${savedToast.id}`}
+                onClick={() => setSavedToast(null)}
+                className="font-medium text-primary hover:underline"
+              >
+                {t("duplicateCheck.viewDetail")}
+              </Link>
+              <button
+                type="button"
+                aria-label={t("common.close")}
+                onClick={() => setSavedToast(null)}
+                className="inline-flex size-6 items-center justify-center rounded-control text-text-muted hover:bg-surface-raised"
+              >
+                <X className="size-4" aria-hidden />
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        {/* ปุ่มลอย "+ เพิ่มงาน" เปิดได้จากทุกหน้าใน /app */}
+        <div className="fixed right-4 bottom-20 z-30 lg:right-6 lg:bottom-6">
+          {floating}
+          <Button size="lg" className="shadow-lg" onClick={() => openAddJob()}>
+            <Plus aria-hidden />
+            {t("common.addJob")}
+          </Button>
+        </div>
       </div>
 
       {/* แถบนำทางด้านล่างบนมือถือ */}
@@ -162,6 +236,16 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
       </nav>
 
       {me ? <OnboardingDialog me={me} /> : null}
+      <AddApplicationDialog
+        open={addOpen}
+        initialPayload={addPrefill}
+        onOpenChange={(o) => {
+          setAddOpen(o);
+          if (!o) setAddPrefill(null);
+        }}
+        onSaved={(created) => setSavedToast(created)}
+      />
     </div>
+    </AddJobContext.Provider>
   );
 }

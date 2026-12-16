@@ -8,9 +8,13 @@ import (
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/labstack/echo/v5"
+	"github.com/labstack/echo/v5/middleware"
 
+	"jobjum/backend/internal/applications"
 	"jobjum/backend/internal/auth"
+	"jobjum/backend/internal/companies"
 	"jobjum/backend/internal/dbgen"
+	"jobjum/backend/internal/duplicatecheck"
 	"jobjum/backend/internal/platform/httpx"
 	"jobjum/backend/internal/users"
 )
@@ -32,6 +36,7 @@ func New(d Deps) *echo.Echo {
 		d.Now = time.Now
 	}
 	e := echo.NewWithConfig(echo.Config{HTTPErrorHandler: httpx.ErrorHandler})
+	e.Use(middleware.Recover())
 	q := dbgen.New(d.Pool)
 
 	api := e.Group("/api", httpx.SecurityHeaders, httpx.OriginGuard(d.AllowedOrigin, "/api/internal/"))
@@ -40,11 +45,36 @@ func New(d Deps) *echo.Echo {
 	})
 
 	authHandler := auth.NewHandler(q, d.Exchanger, d.Verifier, d.Auth)
-	authHandler.Register(api)
+	// จำกัดอัตราเริ่ม login ต่อ IP (DESIGN.md › B10) [ข้อเสนอ]: เฉลี่ย 1 ครั้งต่อ 6 วินาที ต่อเนื่องได้ 20 ครั้ง
+	authHandler.Register(api, rateLimit(1.0/6, 20, func(c *echo.Context) (string, error) {
+		return c.RealIP(), nil
+	}))
 
 	private := api.Group("", authHandler.RequireUser)
 	users.NewHandler(q).Register(private)
+	companies.NewHandler(q).Register(private)
+	applications.NewHandler(d.Pool, d.Now).Register(private)
+	// จำกัดอัตราเรียกเช็กซ้ำต่อผู้ใช้ (DESIGN.md › B10) [ข้อเสนอ]: เฉลี่ย 2 ครั้งต่อวินาที ต่อเนื่องได้ 30 ครั้ง
+	duplicatecheck.NewHandler(q).Register(private, rateLimit(2, 30, func(c *echo.Context) (string, error) {
+		return httpx.UUIDString(auth.UserID(c)), nil
+	}))
 
 	api.RouteNotFound("/*", func(c *echo.Context) error { return echo.ErrNotFound })
 	return e
+}
+
+func rateLimit(perSecond float64, burst int, id middleware.Extractor) echo.MiddlewareFunc {
+	store := middleware.NewRateLimiterMemoryStoreWithConfig(middleware.RateLimiterMemoryStoreConfig{
+		Rate: perSecond, Burst: burst, ExpiresIn: 10 * time.Minute,
+	})
+	return middleware.RateLimiterWithConfig(middleware.RateLimiterConfig{
+		Store:               store,
+		IdentifierExtractor: id,
+		DenyHandler: func(*echo.Context, string, error) error {
+			return echo.ErrTooManyRequests
+		},
+		ErrorHandler: func(*echo.Context, error) error {
+			return echo.ErrForbidden
+		},
+	})
 }

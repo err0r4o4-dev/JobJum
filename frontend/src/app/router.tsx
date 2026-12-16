@@ -1,4 +1,6 @@
 import { createBrowserRouter } from "react-router";
+import { ApplicationDetailPage } from "@/features/applications/ApplicationDetailPage";
+import { ApplicationsPage } from "@/features/applications/ApplicationsPage";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { RequireAuth } from "@/features/auth/RequireAuth";
 import { LandingPage } from "@/features/landing/LandingPage";
@@ -19,6 +21,8 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <TodayPage /> },
+      { path: "applications", element: <ApplicationsPage /> },
+      { path: "applications/:id", element: <ApplicationDetailPage /> },
       { path: "settings", element: <SettingsPage /> },
       { path: "*", element: <NotFound /> },
     ],

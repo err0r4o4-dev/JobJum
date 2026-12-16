@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v5"
 )
@@ -128,6 +129,26 @@ func SecurityHeaders(next echo.HandlerFunc) echo.HandlerFunc {
 		h.Set("Cache-Control", "no-store")
 		return next(c)
 	}
+}
+
+// NoRowsAs404 แปลง pgx.ErrNoRows เป็น 404 เหมือนไม่มีทรัพยากรนั้น (ไม่บอกว่าเป็นของผู้ใช้อื่น)
+func NoRowsAs404(err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return echo.ErrNotFound
+	}
+	return err
+}
+
+// TrimOptional ตัดช่องว่าง และคืน nil ถ้าว่าง
+func TrimOptional(s *string) *string {
+	if s == nil {
+		return nil
+	}
+	v := strings.TrimSpace(*s)
+	if v == "" {
+		return nil
+	}
+	return &v
 }
 
 // ParseUUID แปลงข้อความเป็น UUID ถ้าไม่ถูกต้องให้ตอบ 404 เหมือนไม่มีทรัพยากร

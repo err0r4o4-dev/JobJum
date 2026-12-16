@@ -53,10 +53,10 @@ func NewHandler(q *dbgen.Queries, ex Exchanger, verifier *oidc.IDTokenVerifier, 
 	return &Handler{q: q, ex: ex, verifier: verifier, cfg: cfg}
 }
 
-// Register ผูก route ของ auth ใต้ group /api
-func (h *Handler) Register(g *echo.Group) {
-	g.GET("/auth/google/start", h.start)
-	g.GET("/auth/google/callback", h.callback)
+// Register ผูก route ของ auth ใต้ group /api และใส่ loginMW (เช่น rate limit) ให้ route login
+func (h *Handler) Register(g *echo.Group, loginMW ...echo.MiddlewareFunc) {
+	g.GET("/auth/google/start", h.start, loginMW...)
+	g.GET("/auth/google/callback", h.callback, loginMW...)
 	g.POST("/auth/logout", h.logout)
 }
 

@@ -10,6 +10,53 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Application struct {
+	ID              pgtype.UUID
+	UserID          pgtype.UUID
+	CompanyID       pgtype.UUID
+	Position        string
+	JobType         string
+	Url             *string
+	NormalizedUrl   *string
+	Channel         *string
+	Location        *string
+	SalaryMin       *int32
+	SalaryMax       *int32
+	Status          string
+	DeadlineDate    *time.Time
+	AppliedDate     *time.Time
+	FollowUpDate    *time.Time
+	Notes           string
+	StatusUpdatedAt time.Time
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+type ApplicationEvent struct {
+	ID            pgtype.UUID
+	ApplicationID pgtype.UUID
+	FromStatus    *string
+	ToStatus      string
+	CreatedAt     time.Time
+}
+
+type Company struct {
+	ID             pgtype.UUID
+	UserID         pgtype.UUID
+	Name           string
+	NormalizedName string
+	Domain         *string
+	CreatedAt      time.Time
+}
+
+type CompanyAlias struct {
+	ID              pgtype.UUID
+	CompanyID       pgtype.UUID
+	Alias           string
+	NormalizedAlias string
+	CreatedAt       time.Time
+}
+
 type OauthFlow struct {
 	StateHash    []byte
 	Nonce        string
