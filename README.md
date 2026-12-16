@@ -32,6 +32,8 @@ stack นี้เป็น **[ข้อเสนอ]** ยังไม่ได
 | ส่วน | ใช้ |
 | --- | --- |
 | Frontend | React, Vite, TypeScript, Tailwind CSS, shadcn/ui, React Router, TanStack Query, React Hook Form, Zod |
+| i18n | `react-i18next` (ใช้คู่กับ `i18next`) ภาษาไทยและอังกฤษ **[ตกลงแล้ว]** |
+| ฟอนต์ | `Inter Variable` และ `Noto Sans Thai Variable` self-host ด้วย Fontsource **[ตกลงแล้ว]** |
 | Backend | Go, Echo, pgx, sqlc, goose, OpenAPI |
 | Database | PostgreSQL และ `pg_trgm` |
 | Login | Google OpenID Connect (`openid email profile`), session ใน `HttpOnly` cookie |
@@ -44,7 +46,7 @@ stack นี้เป็น **[ข้อเสนอ]** ยังไม่ได
 ## สถานะโปรเจกต์
 
 - เอกสารตั้งต้นเขียนเสร็จแล้ว และรอเจ้าของโปรเจกต์ตรวจ
-- ขั้นต่อไปคือ Phase 0: สัมภาษณ์ผู้ใช้และทดลองด้วย Google Sheet
+- ข้าม Phase 0 แล้ว ขั้นต่อไปคือ Phase 1: Mockup 3 หน้า
 - ยังไม่มีคำสั่งติดตั้งหรือรัน เพราะยังไม่มีโค้ด
 
 ดูทุก phase ใน [PLANS.md](PLANS.md)
