@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>JobJum</title>
+    <script>
+      // ตั้งธีมและภาษาก่อน render เพื่อไม่ให้หน้าจอกะพริบ (DESIGN.md › A12, A13)
+      (function () {
+        var theme = null;
+        var lang = null;
+        try {
+          theme = localStorage.getItem("jobjum.theme");
+          lang = localStorage.getItem("jobjum.lang");
+        } catch (e) {}
+        if (theme !== "light" && theme !== "dark") {
+          theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.classList.toggle("dark", theme === "dark");
+        if (lang === "th" || lang === "en") document.documentElement.lang = lang;
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

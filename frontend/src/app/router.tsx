@@ -1,0 +1,27 @@
+import { createBrowserRouter } from "react-router";
+import { LoginPage } from "@/features/auth/LoginPage";
+import { RequireAuth } from "@/features/auth/RequireAuth";
+import { LandingPage } from "@/features/landing/LandingPage";
+import { SettingsPage } from "@/features/settings/SettingsPage";
+import { TodayPage } from "@/features/today/TodayPage";
+import { AppLayout } from "./AppLayout";
+import { NotFound } from "./NotFound";
+
+export const router = createBrowserRouter([
+  { path: "/", element: <LandingPage /> },
+  { path: "/login", element: <LoginPage /> },
+  {
+    path: "/app",
+    element: (
+      <RequireAuth>
+        <AppLayout />
+      </RequireAuth>
+    ),
+    children: [
+      { index: true, element: <TodayPage /> },
+      { path: "settings", element: <SettingsPage /> },
+      { path: "*", element: <NotFound /> },
+    ],
+  },
+  { path: "*", element: <NotFound /> },
+]);

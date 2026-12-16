@@ -13,7 +13,7 @@
 | Phase | ชื่อ | สถานะ |
 | --- | --- | --- |
 | — | เอกสารตั้งต้น | `[/]` |
-| 2 | ตั้งโปรเจกต์ ฐานข้อมูล และ login | `[ ]` |
+| 2 | ตั้งโปรเจกต์ ฐานข้อมูล และ login | `[/]` ส่วนที่ทำบนเครื่องเสร็จแล้ว เหลือทดสอบ login กับ Google จริง |
 | 3 | บันทึกใบสมัคร เช็กซ้ำ และสถานะ | `[ ]` |
 | 4 | หน้าวันนี้ ปฏิทิน และ Checklist | `[ ]` |
 | 5 | อีเมลแจ้งเตือน | `[ ]` |
@@ -41,27 +41,27 @@
 
 ### Tasks (Phase 2)
 
-- [ ] ตรวจเวอร์ชันล่าสุดของแต่ละเครื่องมือจากเอกสารทางการ แล้วบันทึกใน Decisions
-- [ ] ตัดสินวิธีวาง frontend กับ API ให้ session cookie ใช้งานได้ แล้วบันทึกใน Decisions
-- [ ] scaffold frontend (React, Vite, TypeScript, Tailwind CSS, shadcn/ui, React Router, TanStack Query, react-i18next, Fontsource)
-- [ ] scaffold backend (Go, Echo, pgx, sqlc, goose) และ OpenAPI spec เริ่มต้น
-- [ ] Docker Compose สำหรับ PostgreSQL และเปิด extension `pg_trgm`
-- [ ] Migration `users`, `sessions`
-- [ ] Google OIDC: `state`, `nonce`, PKCE, ตรวจ ID token และสร้าง session
-- [ ] `/login`, logout, route guard
-- [ ] คำถามประเภทงานในการเข้าใช้ครั้งแรก
-- [ ] ตั้ง `react-i18next` สำหรับไทย/อังกฤษ และ `users.locale`
-- [ ] ติดตั้งฟอนต์ `Inter Variable` และ `Noto Sans Thai Variable` จาก Fontsource แล้วตั้ง font stack ตาม [DESIGN.md › A12](DESIGN.md#a12-แนวทางหน้าตา)
-- [ ] ตั้ง color tokens และ theme light/dark ตาม [DESIGN.md › A12](DESIGN.md#a12-แนวทางหน้าตา) แล้วตรวจ contrast ทุกคู่สีระดับ AA
-- [ ] เขียนคำสั่ง build/test จริงลงใน [AGENTS.md](AGENTS.md#คำสั่ง)
+- [x] ตรวจเวอร์ชันล่าสุดของแต่ละเครื่องมือจากเอกสารทางการ แล้วบันทึกใน Decisions
+- [x] ตัดสินวิธีวาง frontend กับ API ให้ session cookie ใช้งานได้ แล้วบันทึกใน Decisions (dev เท่านั้น ส่วน production อยู่ใน Phase 6)
+- [x] scaffold frontend (React, Vite, TypeScript, Tailwind CSS, shadcn/ui, React Router, TanStack Query, react-i18next, Fontsource)
+- [x] scaffold backend (Go, Echo, pgx, sqlc, goose) และ OpenAPI spec เริ่มต้น (`api/openapi.yaml`)
+- [x] Docker Compose สำหรับ PostgreSQL และเปิด extension `pg_trgm`
+- [x] Migration `users`, `sessions` (และ `oauth_flows` สำหรับ state/nonce/PKCE)
+- [x] Google OIDC: `state`, `nonce`, PKCE, ตรวจ ID token และสร้าง session
+- [x] `/login`, logout, route guard
+- [x] คำถามประเภทงานในการเข้าใช้ครั้งแรก
+- [x] ตั้ง `react-i18next` สำหรับไทย/อังกฤษ และ `users.locale`
+- [x] ติดตั้งฟอนต์ `Inter Variable` และ `Noto Sans Thai Variable` จาก Fontsource แล้วตั้ง font stack ตาม [DESIGN.md › A12](DESIGN.md#a12-แนวทางหน้าตา)
+- [x] ตั้ง color tokens และ theme light/dark ตาม [DESIGN.md › A12](DESIGN.md#a12-แนวทางหน้าตา) แล้วตรวจ contrast ทุกคู่สีระดับ AA
+- [x] เขียนคำสั่ง build/test จริงลงใน [AGENTS.md](AGENTS.md#คำสั่ง)
 
 ### Acceptance criteria (Phase 2)
 
-- [ ] เข้าสู่ระบบด้วย Google บนเครื่องได้ และ cookie เป็น `HttpOnly`
-- [ ] เข้า `/app` โดยไม่ล็อกอินแล้วถูกพาไป `/login`
-- [ ] logout แล้ว session ใช้ไม่ได้อีก
-- [ ] ไม่มี secret อยู่ใน repository
-- [ ] ทุกคู่สีใน color tokens ผ่าน contrast ระดับ AA ทั้ง light และ dark
+- [!] เข้าสู่ระบบด้วย Google บนเครื่องได้ และ cookie เป็น `HttpOnly`: ผ่านกับ fake OIDC provider บนเครื่อง (Go test + Playwright) ส่วน Google จริงยังไม่ได้ทดสอบเพราะยังไม่มี client ID/secret
+- [x] เข้า `/app` โดยไม่ล็อกอินแล้วถูกพาไป `/login`
+- [x] logout แล้ว session ใช้ไม่ได้อีก
+- [x] ไม่มี secret อยู่ใน repository (มีเฉพาะค่าปลอมของ fake provider และ test)
+- [x] ทุกคู่สีใน color tokens ผ่าน contrast ระดับ AA ทั้ง light และ dark (`frontend/src/shared/theme/contrast.test.ts`)
 
 **Tests:** Go test ของการตรวจ `state`, `nonce`, token ที่หมดอายุ, session ที่ถูกลบ และ Playwright test ของ route guard
 
@@ -246,6 +246,14 @@
 | 2026-12-17 | ภาษา UI | รองรับภาษาไทยและภาษาอังกฤษด้วย `react-i18next` (เพิ่มเข้า stack แล้ว) | [ตกลงแล้ว] |
 | 2026-12-17 | โหลดฟอนต์ | self-host ด้วย Fontsource (เพิ่มเข้า stack แล้ว) | [ตกลงแล้ว] |
 | 2026-12-17 | ฟอนต์ | `Inter Variable` สำหรับภาษาอังกฤษ ตัวเลข และ UI และ `Noto Sans Thai Variable` สำหรับภาษาไทย | [ตกลงแล้ว] |
+| 2026-12-17 | Stack (Open question ข้อ 5) | ยืนยันตาม [README.md › เทคโนโลยี](README.md#เทคโนโลยีที่วางแผนไว้) | [ตกลงแล้ว] |
+| 2026-12-17 | วาง frontend กับ API (Open question ข้อ 8) | ตอน dev ใช้ Vite proxy ส่ง `/api` ไปที่ Go API ให้อยู่ origin เดียวกัน ส่วน production ตัดสินใจใน Phase 6 | [ตกลงแล้ว] |
+| 2026-12-17 | Dependency นอก stack | อนุมัติ `openapi-typescript`, ESLint + `typescript-eslint`, Vitest, `github.com/coreos/go-oidc/v3` + `golang.org/x/oauth2` | [ตกลงแล้ว] |
+| 2026-12-17 | โดเมนกลางและ similarity threshold (Open question ข้อ 11) | agent ร่างค่าเริ่มต้นจากชุดข้อมูลทดสอบ แล้วติดป้าย [ข้อเสนอ] ไว้ให้เจ้าของโปรเจกต์ยืนยัน | [ตกลงแล้ว] |
+| 2026-12-17 | แท็บเอกสาร (Open question ข้อ 17) | ยังไม่ทำตาราง `application_documents` และยังไม่แสดงแท็บเอกสารใน Phase 2–5 | [ตกลงแล้ว] |
+| 2026-12-17 | หนังสือจากมหาวิทยาลัย (Open question ข้อ 4) | ใส่เป็นรายการ Checklist ธรรมดาที่ไม่ผูกกับลำดับการยื่น ส่วนลำดับจริงยังเปิดอยู่ | [ตกลงแล้ว] |
+| 2026-12-17 | Commit | commit เมื่อจบแต่ละ phase บน `develop` ด้วยข้อความ `feat(phase-N): ...` และไม่ push | [ตกลงแล้ว] |
+| 2026-12-17 | เวอร์ชันเครื่องมือ (Phase 2) | ตรวจจาก npm registry, Go module proxy และ Docker Hub วันที่ 2026-12-17: Go 1.27.4, Node 24.22.3, PostgreSQL `18.7-alpine` (ไม่ใช้ 19.0 เพราะเพิ่งออกตัวแรก), Echo v5.5.0, pgx v5.13.0, goose v3.30.2, sqlc v1.31.1, go-oidc v3.22.0, x/oauth2 v0.38.0, React 19.3.1, Vite 8.4.4, TypeScript 5.9.3 (ไม่ใช้ 7.0.2 เพราะ `typescript-eslint` รองรับ `<6.1.0` และ `openapi-typescript` ต้องการ `^5.x`), Tailwind CSS 4.3.5, React Router 8.5.5, TanStack Query 5.108.7, react-i18next 18.0.3, i18next 27.2.13, Zod 4.6.7, React Hook Form 7.93.0, Playwright 1.66.0, Vitest 5.1.2, ESLint 10.17.0 | [ข้อเสนอ] |
 
 ### ข้อเสนอที่ agent เพิ่มระหว่างเขียนเอกสาร
 
@@ -266,6 +274,11 @@
 - คอลัมน์ `location`, `salary_min`, `salary_max` และตาราง `application_documents`
 - ไม่ใช้ popup กับการติ๊ก Checklist สวิตช์ และตัวกรอง และถามก่อนปิด popup ที่ยังไม่บันทึก
 - ภาษาเริ่มต้นเป็นไทย, ปุ่มเลือกภาษาบน header, คอลัมน์ `users.locale`, ชื่อสถานะและข้อความภาษาอังกฤษ ([DESIGN.md › A13](DESIGN.md#a13-ภาษาและ-i18n))
+- (Phase 2) ตาราง `oauth_flows` เก็บ hash ของ `state` คู่กับ `nonce` และ PKCE verifier แบบใช้ครั้งเดียว อายุ 10 นาที และผูกกับ browser ด้วย cookie `jj_oauth_state`
+- (Phase 2) คอลัมน์ `users.onboarded` และ `users.picture_url` และ session อายุ 30 วัน
+- (Phase 2) fake OIDC provider (`backend/cmd/fakeoidc`) สำหรับ dev และ E2E เท่านั้น เพื่อให้ทดสอบ flow login จริงได้โดยไม่มี credential ของ Google
+- (Phase 2) กัน CSRF ด้วยการตรวจ `Origin` ของ `POST`/`PATCH`/`DELETE` ทุกตัวใต้ `/api` ยกเว้น `/api/internal/*`, จำกัด body 1 MB และใส่ security headers
+- (Phase 2) token สีเพิ่มเติม: `input-border`, `primary-soft`, `danger`, สีสถานะ 5 กลุ่ม และสีประเภทเหตุการณ์ 3 แบบ ส่วน `primary-foreground` ของ dark เป็น `#0B1220` เพราะข้อความขาวบน `#3B82F6` ได้ 3.68:1 ไม่ผ่าน AA
 
 ## Open questions
 
@@ -276,19 +289,19 @@
 | 1 | ชื่อเว็บคืออะไร | ทุก phase | ตอบแล้ว: JobJum (ดู [Decisions](#decisions)) |
 | 2 | ทำเพื่อส่งวิชา ส่งแข่ง หรือเปิดใช้จริง และมีกำหนดส่งเมื่อไหร่ | ลำดับและขนาดงาน, 6 | ตอบแล้ว: เปิดใช้จริง ไม่มีกำหนด (ดู [Decisions](#decisions)) |
 | 3 | ต้องรองรับการสมัครเข้ามหาวิทยาลัยด้วยไหม (ตอนนี้ถือว่าไม่รวม) | 3, 4 | [ยังไม่ตัดสินใจ] |
-| 4 | หนังสือจากมหาวิทยาลัยต้องขอก่อนหรือหลังยื่นบริษัท | 4 | [ยังไม่ตัดสินใจ] |
-| 5 | ยืนยัน stack ใน [README.md › เทคโนโลยี](README.md#เทคโนโลยีที่วางแผนไว้) หรือไม่ | 2 | [ยังไม่ตัดสินใจ] |
+| 4 | หนังสือจากมหาวิทยาลัยต้องขอก่อนหรือหลังยื่นบริษัท | 4 | ตอบบางส่วน: ใน MVP เป็นรายการที่ไม่ผูกลำดับ (ดู [Decisions](#decisions)) ส่วนลำดับจริง [ยังไม่ตัดสินใจ] |
+| 5 | ยืนยัน stack ใน [README.md › เทคโนโลยี](README.md#เทคโนโลยีที่วางแผนไว้) หรือไม่ | 2 | ตอบแล้ว: ยืนยันตาม README.md (ดู [Decisions](#decisions)) |
 | 6 | ใช้ผู้ให้บริการ AI เจ้าไหน และงบต่อเดือนเท่าไร | 7 | [ยังไม่ตัดสินใจ] |
 | 7 | โทนสี theme และฟอนต์ภาษาไทย | 2 | ตอบแล้ว: โทน navy + น้ำเงิน, light/dark, `Inter Variable` + `Noto Sans Thai Variable` (ดู [Decisions](#decisions)) |
-| 8 | วาง frontend กับ API อย่างไรให้ session cookie ใช้ได้บน Render (custom domain เดียวกันหรือส่งต่อ `/api`) | 2 | [ยังไม่ตัดสินใจ] |
+| 8 | วาง frontend กับ API อย่างไรให้ session cookie ใช้ได้บน Render (custom domain เดียวกันหรือส่งต่อ `/api`) | 2 | ตอบบางส่วน: dev ใช้ Vite proxy (ดู [Decisions](#decisions)) ส่วน production [ยังไม่ตัดสินใจ] จนถึง Phase 6 |
 | 9 | จำนวนคำถามแชทต่อวัน และจำนวนรอบ tool call สูงสุด | 7 | [ยังไม่ตัดสินใจ] |
 | 10 | เก็บประวัติแชทไว้ที่ server หรือไม่ | 7 | [ยังไม่ตัดสินใจ] |
-| 11 | รายการโดเมนกลางทั้งหมด และค่า similarity threshold ของชื่อบริษัท | 3 | [ยังไม่ตัดสินใจ] |
+| 11 | รายการโดเมนกลางทั้งหมด และค่า similarity threshold ของชื่อบริษัท | 3 | ตอบบางส่วน: ใช้ค่าเริ่มต้น [ข้อเสนอ] ที่ agent ร่างใน Phase 3 (ดู [Decisions](#decisions)) รอเจ้าของโปรเจกต์ยืนยันค่า |
 | 12 | ถ้า job แจ้งเตือนไม่ได้รันในวันใด จะส่งย้อนหรือไม่ (ค่าเริ่มต้น: ไม่ส่ง) | 5 | [ยังไม่ตัดสินใจ] |
 | 13 | ต้องมีการลบบัญชีและหน้านโยบายความเป็นส่วนตัวไหม | 6 | [ยังไม่ตัดสินใจ] |
 | 14 | แสดงปีเป็นพุทธศักราชหรือคริสต์ศักราช | 3 | ตอบแล้ว: คริสต์ศักราช (ดู [Decisions](#decisions)) |
 | 15 | เกณฑ์ตัวเลขที่ถือว่า Phase 6 ผ่าน | 6 | [ยังไม่ตัดสินใจ] |
 | 16 | แหล่งเนื้อหาสำหรับ tool `search_help` | 7 | [ยังไม่ตัดสินใจ] |
-| 17 | แท็บเอกสาร: เก็บไฟล์ที่ไหน จำกัดชนิดและขนาดไฟล์เท่าไร และทำใน phase ไหน | 3 ขึ้นไป | [ยังไม่ตัดสินใจ] |
+| 17 | แท็บเอกสาร: เก็บไฟล์ที่ไหน จำกัดชนิดและขนาดไฟล์เท่าไร และทำใน phase ไหน | 3 ขึ้นไป | ตอบบางส่วน: ไม่ทำใน Phase 2–5 (ดู [Decisions](#decisions)) ส่วนที่เก็บไฟล์และ phase [ยังไม่ตัดสินใจ] |
 | 18 | ใช้ library i18n ตัวไหน และต้องมีคำแปลภาษาอังกฤษครบภายใน phase ไหน | 2 ขึ้นไป | ตอบบางส่วน: ใช้ `react-i18next` (ดู [Decisions](#decisions)) ส่วน phase ที่คำแปลต้องครบ [ยังไม่ตัดสินใจ] |
 | 19 | โหลดฟอนต์แบบ self-host หรือ CDN และใช้ package ตัวไหน | 2 | ตอบแล้ว: self-host ด้วย Fontsource (ดู [Decisions](#decisions)) |

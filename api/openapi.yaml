@@ -1,0 +1,111 @@
+openapi: 3.1.0
+info:
+  title: JobJum API
+  version: 0.2.0
+  description: สัญญากลางระหว่าง frontend กับ backend (DESIGN.md › B7) ทุก endpoint ใช้ session cookie `jj_session` และ request ที่เปลี่ยนข้อมูลต้องมี `Origin` ที่ถูกต้อง
+servers:
+  - url: /api
+security:
+  - session: []
+paths:
+  /healthz:
+    get:
+      security: []
+      responses:
+        "200":
+          description: OK
+  /auth/google/start:
+    get:
+      security: []
+      summary: เริ่ม OIDC (state, nonce, PKCE) แล้ว redirect ไป Google
+      responses:
+        "302":
+          description: Redirect ไปหน้า login ของ Google
+  /auth/google/callback:
+    get:
+      security: []
+      summary: ตรวจ ID token สร้าง session แล้ว redirect ไป /app หรือ /login?error=1
+      parameters:
+        - { name: code, in: query, schema: { type: string } }
+        - { name: state, in: query, schema: { type: string } }
+      responses:
+        "302":
+          description: Redirect
+  /auth/logout:
+    post:
+      summary: ลบ session
+      responses:
+        "204":
+          description: ออกจากระบบแล้ว
+  /me:
+    get:
+      responses:
+        "200":
+          description: โปรไฟล์ของผู้ใช้ที่ล็อกอิน
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Error" }
+    patch:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MePatch" }
+      responses:
+        "200":
+          description: โปรไฟล์หลังแก้ไข
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: jj_session
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        message: { type: string }
+    JobType:
+      type: string
+      enum: [internship, full_time, part_time, contract]
+    Locale:
+      type: string
+      enum: [th, en]
+    Me:
+      type: object
+      required: [id, name, email, pictureUrl, defaultJobTypes, locale, emailNotificationsEnabled, onboarded]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+        pictureUrl: { type: string }
+        defaultJobTypes:
+          type: array
+          items: { $ref: "#/components/schemas/JobType" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        emailNotificationsEnabled: { type: boolean }
+        onboarded: { type: boolean }
+    MePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        defaultJobTypes:
+          type: array
+          items: { $ref: "#/components/schemas/JobType" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        emailNotificationsEnabled: { type: boolean }
+        onboarded: { type: boolean }

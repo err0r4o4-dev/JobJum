@@ -1,0 +1,21 @@
+# secrets: ห้าม commit ค่าใน .env (AGENTS.md)
+.env
+.env.*
+
+# frontend
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+frontend/playwright/.cache/
+
+# backend
+backend/bin/
+*.exe
+*.test
+coverage.out
+
+# OS / editor
+.DS_Store
+Thumbs.db

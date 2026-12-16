@@ -2,7 +2,7 @@
 
 เว็บติดตามการสมัครงานสำหรับทุกคนที่สมัครงานหรือฝึกงาน ช่วยให้รู้ว่ายื่นที่ไหนไปแล้ว ต้องรอถึงเมื่อไหร่ และต้องทำอะไรต่อ
 
-> **สถานะ: กำลังวางแผน** ยังไม่มีโค้ด และยังไม่มีฟีเจอร์ที่ใช้งานได้ ทุกอย่างในหน้านี้เป็นแผน
+> **สถานะ: กำลังพัฒนา** รันบนเครื่องได้ ยังไม่ได้ deploy
 
 ## ปัญหา
 
@@ -27,7 +27,7 @@
 
 ## เทคโนโลยีที่วางแผนไว้
 
-stack นี้เป็น **[ข้อเสนอ]** ยังไม่ได้ยืนยัน ([Open question ข้อ 5](PLANS.md#open-questions))
+stack นี้ยืนยันแล้ว **[ตกลงแล้ว]** ([Decisions](PLANS.md#decisions)) ยกเว้นแถวที่ติดป้ายอื่น
 
 | ส่วน | ใช้ |
 | --- | --- |
@@ -40,16 +40,42 @@ stack นี้เป็น **[ข้อเสนอ]** ยังไม่ได
 | อีเมล | Resend |
 | งานตามเวลา | GitHub Actions เรียก endpoint ที่มี secret วันละครั้ง |
 | Deploy | Render (frontend, API) และ Neon (PostgreSQL) |
-| ทดสอบ | Go test, Playwright, Docker Compose |
+| ทดสอบ | Go test, Playwright, Docker Compose, Vitest |
+| เครื่องมือเสริมที่อนุมัติแล้ว | `openapi-typescript`, ESLint + `typescript-eslint`, `go-oidc` + `golang.org/x/oauth2` |
 | AI | ผู้ให้บริการที่รองรับ tool calling **[ยังไม่ตัดสินใจ]** |
 
 ## สถานะโปรเจกต์
 
-- เอกสารตั้งต้นเขียนเสร็จแล้ว และรอเจ้าของโปรเจกต์ตรวจ
-- ขั้นต่อไปคือ Phase 2: ตั้งโปรเจกต์ ฐานข้อมูล และ login
-- ยังไม่มีคำสั่งติดตั้งหรือรัน เพราะยังไม่มีโค้ด
+ดูสถานะของทุก phase ใน [PLANS.md](PLANS.md) และคำสั่งทั้งหมดใน [AGENTS.md › คำสั่ง](AGENTS.md#คำสั่ง)
 
-ดูทุก phase ใน [PLANS.md](PLANS.md)
+## รันบนเครื่อง
+
+ต้องมี Go, Node.js, Docker Desktop และ PowerShell 7
+
+```powershell
+cd backend; go mod download; cd ..
+cd frontend; npm ci; cd ..
+pwsh ./scripts/dev.ps1
+```
+
+แล้วเปิด `http://localhost:5173` ถ้าไม่ได้ตั้ง `GOOGLE_CLIENT_ID` ระบบจะใช้ fake OIDC provider บนเครื่องแทน Google ซึ่งให้ login เป็นอีเมลใดก็ได้ ใช้สำหรับ dev เท่านั้น
+
+### Environment variables ของ API
+
+ตั้งค่าใน environment ของ shell หรือของ Render เท่านั้น ห้าม commit ค่าจริง
+
+| ตัวแปร | ใช้ทำอะไร | ค่าเริ่มต้น |
+| --- | --- | --- |
+| `APP_ENV` | `development` หรือ `production` | `development` |
+| `PORT` | พอร์ตของ API | `8080` |
+| `DATABASE_URL` | PostgreSQL connection string | ต้องตั้ง |
+| `APP_BASE_URL` | origin ของ frontend ใช้สร้าง redirect URL และตรวจ `Origin` | `http://localhost:5173` |
+| `OIDC_ISSUER` | issuer ของ OIDC | `https://accounts.google.com` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | credential ของ Google OAuth client | ต้องตั้ง |
+| `SESSION_COOKIE_SECURE` | ใส่ `Secure` ให้ cookie (production ต้องเป็น `true`) | `true` ใน production |
+| `AUTO_MIGRATE` | รัน goose migration ตอนเริ่ม | `true` ใน development |
+
+Google OAuth client ต้องตั้ง redirect URI เป็น `<APP_BASE_URL>/api/auth/google/callback`
 
 ## เอกสาร
 

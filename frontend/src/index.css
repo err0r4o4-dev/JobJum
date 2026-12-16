@@ -1,0 +1,137 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/noto-sans-thai";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Color tokens ตาม DESIGN.md › A12 ทุกคู่ตรวจ contrast อัตโนมัติใน src/shared/theme/contrast.test.ts
+ * ค่าที่ต่างจาก A12: primary-foreground ของ dark เป็นสีเข้ม เพราะข้อความขาวบน #3B82F6 ไม่ผ่าน 4.5:1
+ */
+:root {
+  --jj-bg: #F5F7FB;
+  --jj-surface: #FFFFFF;
+  --jj-surface-raised: #F0F3F9;
+  --jj-border: #E2E7F0;
+  --jj-input-border: #7A879C;
+  --jj-text: #0F172A;
+  --jj-text-muted: #5A6A82;
+  --jj-primary: #1F66E5;
+  --jj-primary-foreground: #FFFFFF;
+  --jj-primary-soft: #E6EEFC;
+  --jj-ring: #1F66E5;
+  --jj-danger: #C4242B;
+  --jj-danger-foreground: #FFFFFF;
+  --jj-status-interested-bg: #EEF1F5;
+  --jj-status-interested-fg: #4A5568;
+  --jj-status-waiting-bg: #E6EEFC;
+  --jj-status-waiting-fg: #1A54BD;
+  --jj-status-interview-bg: #E3F5EA;
+  --jj-status-interview-fg: #1E6B3C;
+  --jj-status-offer-bg: #FDF2D8;
+  --jj-status-offer-fg: #8A5A00;
+  --jj-status-closed-bg: #FBE9EA;
+  --jj-status-closed-fg: #A11D24;
+  --jj-event-deadline: #A11D24;
+  --jj-event-follow-up: #1A54BD;
+  --jj-event-interview: #1E6B3C;
+}
+
+.dark {
+  --jj-bg: #0B1220;
+  --jj-surface: #121B2E;
+  --jj-surface-raised: #1A2540;
+  --jj-border: #24304A;
+  --jj-input-border: #66748F;
+  --jj-text: #E7ECF5;
+  --jj-text-muted: #94A1B8;
+  --jj-primary: #3B82F6;
+  --jj-primary-foreground: #0B1220;
+  --jj-primary-soft: #1B2B4D;
+  --jj-ring: #3B82F6;
+  --jj-danger: #F07A7F;
+  --jj-danger-foreground: #0B1220;
+  --jj-status-interested-bg: #222D44;
+  --jj-status-interested-fg: #C3CBD9;
+  --jj-status-waiting-bg: #1B2B4D;
+  --jj-status-waiting-fg: #9CC0FA;
+  --jj-status-interview-bg: #163326;
+  --jj-status-interview-fg: #8FD9AC;
+  --jj-status-offer-bg: #3A2E12;
+  --jj-status-offer-fg: #F2CC7A;
+  --jj-status-closed-bg: #3B1C22;
+  --jj-status-closed-fg: #F4A4A8;
+  --jj-event-deadline: #F4A4A8;
+  --jj-event-follow-up: #9CC0FA;
+  --jj-event-interview: #8FD9AC;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", "Noto Sans Thai Variable", sans-serif;
+  --color-bg: var(--jj-bg);
+  --color-surface: var(--jj-surface);
+  --color-surface-raised: var(--jj-surface-raised);
+  --color-border: var(--jj-border);
+  --color-input-border: var(--jj-input-border);
+  --color-text: var(--jj-text);
+  --color-text-muted: var(--jj-text-muted);
+  --color-primary: var(--jj-primary);
+  --color-primary-foreground: var(--jj-primary-foreground);
+  --color-primary-soft: var(--jj-primary-soft);
+  --color-ring: var(--jj-ring);
+  --color-danger: var(--jj-danger);
+  --color-danger-foreground: var(--jj-danger-foreground);
+  --color-status-interested-bg: var(--jj-status-interested-bg);
+  --color-status-interested-fg: var(--jj-status-interested-fg);
+  --color-status-waiting-bg: var(--jj-status-waiting-bg);
+  --color-status-waiting-fg: var(--jj-status-waiting-fg);
+  --color-status-interview-bg: var(--jj-status-interview-bg);
+  --color-status-interview-fg: var(--jj-status-interview-fg);
+  --color-status-offer-bg: var(--jj-status-offer-bg);
+  --color-status-offer-fg: var(--jj-status-offer-fg);
+  --color-status-closed-bg: var(--jj-status-closed-bg);
+  --color-status-closed-fg: var(--jj-status-closed-fg);
+  --color-event-deadline: var(--jj-event-deadline);
+  --color-event-follow-up: var(--jj-event-follow-up);
+  --color-event-interview: var(--jj-event-interview);
+  --radius-frame: 16px;
+  --radius-card: 12px;
+  --radius-control: 10px;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-bg text-text font-sans antialiased;
+    line-height: 1.6;
+  }
+  h1,
+  h2,
+  h3 {
+    line-height: 1.3;
+  }
+  :focus-visible {
+    outline: 2px solid var(--jj-ring);
+    outline-offset: 2px;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

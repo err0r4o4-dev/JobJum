@@ -1,0 +1,42 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { api, ApiError, type Schemas } from "@/shared/api/client";
+import { applyLocale } from "@/shared/i18n";
+
+export type Me = Schemas["Me"];
+export type MePatch = Schemas["MePatch"];
+export const meKey = ["me"] as const;
+
+export function useMe() {
+  const query = useQuery({
+    queryKey: meKey,
+    queryFn: () => api<Me>("/me"),
+    retry: (count, err) => !(err instanceof ApiError && err.status === 401) && count < 2,
+    staleTime: 60_000,
+  });
+  // หลังล็อกอินใช้ภาษาจาก users.locale (DESIGN.md › A13)
+  const locale = query.data?.locale;
+  useEffect(() => {
+    if (locale) applyLocale(locale);
+  }, [locale]);
+  return query;
+}
+
+export function useUpdateMe() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: MePatch) => api<Me>("/me", { method: "PATCH", body: patch }),
+    onSuccess: (me) => qc.setQueryData(meKey, me),
+  });
+}
+
+export function useLogout() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>("/auth/logout", { method: "POST" }),
+    onSettled: () => {
+      qc.clear();
+      window.location.assign("/login");
+    },
+  });
+}

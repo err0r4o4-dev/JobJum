@@ -4,7 +4,8 @@
 
 - เว็บติดตามการสมัครงานสำหรับทุกคนที่สมัครงานหรือฝึกงาน ไม่ใช่เฉพาะนักศึกษา
 - ช่วยให้รู้ว่ายื่นที่ไหนไปแล้ว ต้องรอถึงเมื่อไหร่ และต้องทำอะไรต่อ
-- ชื่อโปรเจกต์คือ JobJum ตอนนี้อยู่ในช่วงวางแผน และยังไม่มีโค้ด
+- ชื่อโปรเจกต์คือ JobJum สถานะของแต่ละ phase อยู่ใน [PLANS.md](PLANS.md)
+- โค้ดอยู่ที่ `backend/` (Go), `frontend/` (React) และ `api/openapi.yaml` (สัญญากลาง)
 
 | เรื่อง | อ่านที่ |
 | --- | --- |
@@ -104,14 +105,19 @@
 
 | งาน | คำสั่ง |
 | --- | --- |
-| ติดตั้ง dependency | ยังไม่มี |
-| รัน dev server | ยังไม่มี |
-| Test | ยังไม่มี |
-| Lint | ยังไม่มี |
-| Type check | ยังไม่มี |
-| Build | ยังไม่มี |
+| ติดตั้ง dependency | `cd backend; go mod download` และ `cd frontend; npm ci; npx playwright install chromium` |
+| ฐานข้อมูลบนเครื่อง | `docker compose up -d --wait` (PostgreSQL 18 ที่ `127.0.0.1:54329` มีฐาน `jobjum`, `jobjum_test`, `jobjum_e2e`) |
+| รัน dev server | `pwsh ./scripts/dev.ps1` (ถ้าไม่ได้ตั้ง `GOOGLE_CLIENT_ID` จะใช้ fake OIDC provider) |
+| Test (backend) | `cd backend; go test -p 1 ./...` (ต้องเปิดฐานข้อมูลก่อน และต้องใช้ `-p 1` เพราะทุก package ใช้ `jobjum_test` ร่วมกัน) |
+| Test (frontend unit) | `cd frontend; npm test` |
+| Test (E2E) | `cd frontend; npm run test:e2e` (เปิด fake OIDC, API และ Vite ให้เอง ใช้ฐาน `jobjum_e2e`) |
+| Lint | `cd backend; go vet ./...; gofmt -l .` (ต้องไม่มีชื่อไฟล์ออกมา) และ `cd frontend; npm run lint` |
+| Type check | `cd backend; go build ./...` และ `cd frontend; npm run typecheck` |
+| Build | `cd backend; go build ./...` และ `cd frontend; npm run build` |
+| Generate | `cd backend; sqlc generate` หลังแก้ `db/queries` หรือ migration และ `cd frontend; npm run gen:api` หลังแก้ `api/openapi.yaml` |
 
-- เขียนคำสั่งจริงลงตารางนี้หลังมีโค้ด (Phase 2) ห้ามแต่งคำสั่งล่วงหน้า
+- อัปเดตตารางนี้เมื่อคำสั่งเปลี่ยน ห้ามแต่งคำสั่งที่ยังไม่ได้รันจริง
+- ห้ามแก้ไฟล์ที่ generate แล้ว (`backend/internal/dbgen/`, `frontend/src/shared/api/schema.d.ts`) ให้แก้ต้นฉบับแล้ว generate ใหม่
 - คำสั่งทุกคำสั่งต้องรันได้ใน PowerShell 7 บน Windows
 
 ## Project skills
