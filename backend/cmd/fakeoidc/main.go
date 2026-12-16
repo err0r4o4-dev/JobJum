@@ -12,10 +12,14 @@ import (
 
 func main() {
 	addr := flag.String("addr", "127.0.0.1:9400", "listen address (loopback only)")
+	issuerFlag := flag.String("issuer", "", "issuer URL (defaults to http://<addr>)")
 	clientID := flag.String("client-id", "jobjum-dev", "client id ที่ยอมรับ")
 	clientSecret := flag.String("client-secret", "jobjum-dev-secret", "client secret ของ dev")
 	flag.Parse()
-	issuer := "http://" + *addr
+	issuer := *issuerFlag
+	if issuer == "" {
+		issuer = "http://" + *addr
+	}
 	srv := &http.Server{
 		Addr:              *addr,
 		Handler:           fakeoidc.New(issuer, *clientID, *clientSecret),

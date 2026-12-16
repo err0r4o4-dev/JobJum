@@ -4,7 +4,7 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 
-docker compose -f "$root/docker-compose.yml" up -d --wait | Out-Null
+docker compose -f "$root/docker-compose.yml" up -d --wait db | Out-Null
 
 if (-not $env:DATABASE_URL) {
     $env:DATABASE_URL = "postgres://jobjum:jobjum_local_dev@127.0.0.1:54329/jobjum?sslmode=disable"

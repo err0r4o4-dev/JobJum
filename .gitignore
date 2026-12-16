@@ -1,10 +1,16 @@
 # secrets: ห้าม commit ค่าใน .env (AGENTS.md)
 .env
 .env.*
+!.env.example
+*.pem
+*.key
 
 # frontend
 frontend/node_modules/
 frontend/dist/
+frontend/coverage/
+frontend/.vite/
+frontend/*.tsbuildinfo
 frontend/test-results/
 frontend/playwright-report/
 frontend/blob-report/
@@ -12,10 +18,25 @@ frontend/playwright/.cache/
 
 # backend
 backend/bin/
+backend/tmp/
 *.exe
 *.test
+*.prof
 coverage.out
+coverage.html
 
-# OS / editor
+# logs
+*.log
+npm-debug.log*
+
+# OS / editor / local tools
 .DS_Store
 Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.claude/settings.local.json
+CLAUDE.local.md
