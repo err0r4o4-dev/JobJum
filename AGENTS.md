@@ -118,10 +118,10 @@
 
 | Skill | ที่อยู่ | ใช้ตอนไหน |
 | --- | --- | --- |
-| `frontend-design` | `.claude/skills/frontend-design/` (anthropics/skills commit `41bbe19`) | Phase 1, 3, 4: วาง token สี ฟอนต์ layout แล้วตรวจกับ brief ก่อนเขียน UI |
+| `frontend-design` | `.claude/skills/frontend-design/` (anthropics/skills commit `41bbe19`) | Phase 2, 3, 4: วาง token สี ฟอนต์ layout แล้วตรวจกับ brief ก่อนเขียน UI |
 | `supabase-postgres-best-practices` | personal skill บนเครื่องเจ้าของโปรเจกต์ | Phase 2–5: schema, index, `pg_trgm`, migration |
 | `openai-security:security-best-practices` | plugin บนเครื่องเจ้าของโปรเจกต์ | Phase 2 (auth/session) และก่อน deploy ใน Phase 6 |
-| `web-quality-skills:accessibility` | plugin บนเครื่องเจ้าของโปรเจกต์ | Phase 1, 4: ตรวจ WCAG 2.2 AA |
+| `web-quality-skills:accessibility` | plugin บนเครื่องเจ้าของโปรเจกต์ | Phase 2, 3, 4: ตรวจ WCAG 2.2 AA |
 | `webapp-testing` | personal skill บนเครื่องเจ้าของโปรเจกต์ | ตรวจ UI บนเครื่องแบบเฉพาะกิจ ส่วน E2E จริงให้เขียนด้วย Playwright ของโปรเจกต์ |
 
 - ใช้ `frontend-design` เป็น design skill หลักเพียงตัวเดียว และห้ามใช้ design skill อื่นที่ทำงานซ้ำกันโดยไม่ได้รับอนุมัติ
