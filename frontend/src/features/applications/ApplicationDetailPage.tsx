@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { ArrowLeft, CalendarPlus, ExternalLink, Pencil, Trash2, Video } from "lucide-react";
+import { ArrowLeft, Banknote, Calendar, CalendarClock, CalendarPlus, Clock, ExternalLink, Globe, MapPin, Pencil, Trash2, Video } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
@@ -127,11 +127,11 @@ export function ApplicationDetailPage() {
         className="inline-flex items-center gap-1.5 text-sm text-text-muted hover:text-text"
       >
         <ArrowLeft className="size-4" aria-hidden />
-        {t("applications.title")}
+        {t("applications.backToList")}
       </Link>
 
       {/* ส่วนหัวอยู่ด้านบนเสมอ */}
-      <section className="rounded-card border border-border bg-surface p-5">
+      <section className="jj-surface-card rounded-card border border-border bg-surface p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 space-y-1">
             <h1 className="text-2xl font-semibold">{app.companyName}</h1>
@@ -182,16 +182,17 @@ export function ApplicationDetailPage() {
       </div>
 
       {tab === "details" ? (
-        <div className="grid gap-5 lg:grid-cols-[1fr_18rem]">
+        <div className="grid gap-5 lg:grid-cols-[1fr_19rem]">
           <div className="space-y-5">
-            <section className="rounded-card border border-border bg-surface p-5">
+            <section className="jj-surface-card rounded-card border border-border bg-surface p-5">
+              <h2 className="mb-4 font-semibold">{t("applications.infoTitle")}</h2>
               <dl className="grid gap-4 text-sm sm:grid-cols-2">
-                <DetailRow label={t("applications.fieldDeadline")} value={app.deadlineDate ? formatDate(app.deadlineDate, locale) : "—"} tabular />
-                <DetailRow label={t("applications.fieldAppliedDate")} value={app.appliedDate ? formatDate(app.appliedDate, locale) : "—"} tabular />
-                <DetailRow label={t("applications.fieldFollowUp")} value={app.followUpDate ? formatDate(app.followUpDate, locale) : "—"} tabular />
-                <DetailRow label={t("applications.fieldChannel")} value={app.channel ?? "—"} />
-                <DetailRow label={t("applications.fieldLocation")} value={app.location ?? "—"} />
-                <DetailRow label={t("applications.fieldSalaryMin")} value={formatSalary(app.salaryMin, app.salaryMax, t)} tabular />
+                <DetailRow icon={Clock} label={t("applications.fieldDeadline")} value={app.deadlineDate ? formatDate(app.deadlineDate, locale) : "—"} tabular />
+                <DetailRow icon={Calendar} label={t("applications.fieldAppliedDate")} value={app.appliedDate ? formatDate(app.appliedDate, locale) : "—"} tabular />
+                <DetailRow icon={CalendarClock} label={t("applications.fieldFollowUp")} value={app.followUpDate ? formatDate(app.followUpDate, locale) : "—"} tabular />
+                <DetailRow icon={Globe} label={t("applications.fieldChannel")} value={app.channel ?? "—"} />
+                <DetailRow icon={MapPin} label={t("applications.fieldLocation")} value={app.location ?? "—"} />
+                <DetailRow icon={Banknote} label={t("applications.fieldSalaryMin")} value={formatSalary(app.salaryMin, app.salaryMax, t)} tabular />
               </dl>
               {app.url ? (
                 <div className="mt-5 border-t border-border pt-4">
@@ -209,7 +210,7 @@ export function ApplicationDetailPage() {
             </section>
 
             {/* นัดสัมภาษณ์ */}
-            <section className="rounded-card border border-border bg-surface p-5">
+            <section className="jj-surface-card rounded-card border border-border bg-surface p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-semibold">{t("interviews.title")}</h2>
                 <Button
@@ -280,9 +281,9 @@ export function ApplicationDetailPage() {
             </section>
           </div>
 
-          <aside className="rounded-card border border-border bg-surface p-5 self-start">
-            <h2 className="text-sm font-semibold">{t("applications.nextStepCard")}</h2>
-            <p className="mt-2 text-sm text-text-muted">{nextStepText}</p>
+          <aside className="jj-surface-card self-start rounded-card border border-primary/30 bg-primary-soft/50 p-5">
+            <h2 className="text-sm font-semibold text-text">{t("applications.nextStepCard")}</h2>
+            <p className="mt-2 text-sm text-text">{nextStepText}</p>
           </aside>
         </div>
       ) : null}
@@ -348,11 +349,26 @@ export function ApplicationDetailPage() {
   );
 }
 
-function DetailRow({ label, value, tabular }: { label: string; value: string; tabular?: boolean }) {
+function DetailRow({
+  icon: Icon,
+  label,
+  value,
+  tabular,
+}: {
+  icon: typeof Calendar;
+  label: string;
+  value: string;
+  tabular?: boolean;
+}) {
   return (
-    <div>
-      <dt className="text-xs text-text-muted">{label}</dt>
-      <dd className={cn("mt-0.5 font-medium", tabular && "tabular")}>{value}</dd>
+    <div className="flex items-start gap-3">
+      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-control bg-surface-raised text-text-muted">
+        <Icon className="size-4" aria-hidden />
+      </span>
+      <div className="min-w-0">
+        <dt className="text-xs text-text-muted">{label}</dt>
+        <dd className={cn("mt-0.5 font-medium text-text", tabular && "tabular")}>{value}</dd>
+      </div>
     </div>
   );
 }

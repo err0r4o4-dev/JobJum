@@ -180,43 +180,43 @@ export function ApplicationsPage() {
       {/* Desktop table + Mobile cards (ไม่แสดงโลโก้บริษัทตาม DESIGN.md › A5) */}
       {list.data && list.data.items.length > 0 ? (
         <>
-          <div className="hidden overflow-x-auto rounded-card border border-border bg-surface md:block">
+          <div className="jj-surface-card hidden overflow-x-auto rounded-card border border-border bg-surface md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-border bg-surface-raised text-xs font-medium text-text-muted">
                 <tr>
-                  <th className="px-4 py-3">{t("applications.colCompany")}</th>
-                  <th className="px-4 py-3">{t("applications.colPosition")}</th>
-                  <th className="px-4 py-3">{t("applications.colStatus")}</th>
-                  <th className="px-4 py-3">{t("applications.colAppliedDate")}</th>
-                  <th className="w-12 px-3 py-3 text-right">
+                  <th className="px-5 py-3.5">{t("applications.colCompany")}</th>
+                  <th className="px-4 py-3.5">{t("applications.colPosition")}</th>
+                  <th className="px-4 py-3.5">{t("applications.colStatus")}</th>
+                  <th className="px-4 py-3.5">{t("applications.colAppliedDate")}</th>
+                  <th className="w-12 px-3 py-3.5 text-right">
                     <span className="sr-only">{t("applications.colActions")}</span>
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {list.data.items.map((item) => (
-                  <tr key={item.id} className="hover:bg-surface-raised/60">
-                    <td className="px-4 py-3 font-medium">
+                  <tr key={item.id} className="transition-colors hover:bg-surface-raised/60">
+                    <td className="px-5 py-3.5 font-semibold">
                       <Link to={`/app/applications/${item.id}`} className="hover:text-primary hover:underline">
                         {item.companyName}
                       </Link>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3.5">
                       <Link to={`/app/applications/${item.id}`} className="block text-text hover:text-primary">
                         {item.position}
                       </Link>
                       <span className="text-xs text-text-muted">{t(`jobType.${item.jobType}`)}</span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <StatusBadge status={item.status} />
                         {item.isSilent ? <SilentBadge /> : null}
                       </div>
                     </td>
-                    <td className="tabular px-4 py-3 text-text-muted">
+                    <td className="tabular px-4 py-3.5 text-text-muted">
                       {item.appliedDate ? formatDate(item.appliedDate, locale) : "—"}
                     </td>
-                    <td className="px-3 py-3 text-right">
+                    <td className="px-3 py-3.5 text-right">
                       <RowActions item={item} onEdit={() => setEditing(item)} onDelete={() => setDeleting(item)} />
                     </td>
                   </tr>
@@ -227,7 +227,7 @@ export function ApplicationsPage() {
 
           <ul className="space-y-3 md:hidden">
             {list.data.items.map((item) => (
-              <li key={item.id} className="rounded-card border border-border bg-surface p-4">
+              <li key={item.id} className="jj-surface-card rounded-card border border-border bg-surface p-4">
                 <div className="flex items-start justify-between gap-2">
                   <Link to={`/app/applications/${item.id}`} className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{item.companyName}</p>
@@ -277,14 +277,21 @@ function FilterTab({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+        "inline-flex min-h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-colors",
         active
-          ? "border-primary bg-primary-soft text-text"
+          ? "border-primary/40 bg-primary-soft font-semibold text-text"
           : "border-border bg-surface text-text-muted hover:bg-surface-raised hover:text-text",
       )}
     >
       <span>{label}</span>
-      <span className="tabular opacity-80">{count}</span>
+      <span
+        className={cn(
+          "tabular inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold",
+          active ? "bg-primary text-primary-foreground" : "bg-surface-raised text-text-muted",
+        )}
+      >
+        {count}
+      </span>
     </button>
   );
 }

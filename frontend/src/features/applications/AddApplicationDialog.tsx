@@ -209,13 +209,21 @@ function AddApplicationDialogInner({
                     {(["waiting", "interested"] as const).map((st) => (
                       <label
                         key={st}
-                        className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-control border border-input-border px-2 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary-soft"
+                        className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-control border border-input-border px-2 text-sm transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:font-medium"
                       >
                         <input
                           type="radio"
                           value={st}
                           className="accent-[var(--jj-primary)]"
                           {...form.register("status")}
+                        />
+                        <span
+                          aria-hidden
+                          className={
+                            st === "waiting"
+                              ? "size-2 shrink-0 rounded-full bg-status-waiting-fg"
+                              : "size-2 shrink-0 rounded-full bg-status-interested-fg"
+                          }
                         />
                         <span>{st === "waiting" ? t("applications.initialApplied") : t("applications.initialInterested")}</span>
                       </label>

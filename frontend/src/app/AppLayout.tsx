@@ -1,4 +1,4 @@
-import { CalendarDays, FileText, Home, ListChecks, LogOut, Moon, Plus, Search, Settings, Sun, X } from "lucide-react";
+import { CalendarDays, FileText, Home, ListChecks, LogOut, Plus, Search, Settings, X } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,8 +10,9 @@ import type { CheckContinuePayload } from "@/features/duplicate-check/DuplicateC
 import { OnboardingDialog } from "@/features/onboarding/OnboardingDialog";
 import { applyLocale } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
-import { useTheme } from "@/shared/theme/theme";
+import { BrandMark } from "@/shared/ui/BrandMark";
 import { Button } from "@/shared/ui/button";
+import { ThemePillToggle } from "@/shared/ui/ThemePillToggle";
 import { AddJobContext } from "./AddJobContext";
 
 const navItems = [
@@ -25,7 +26,6 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
   const { t } = useTranslation();
   const navigate = useNavigate();
   const me = useMe().data;
-  const { theme, toggle } = useTheme();
   const logout = useLogout();
   const updateMe = useUpdateMe();
   const nextLocale = me?.locale === "en" ? "th" : "en";
@@ -58,12 +58,13 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
         {t("common.skipToContent")}
       </a>
       {/* แถบนำทางด้านซ้ายบน desktop */}
-      <aside className="hidden border-r border-border bg-surface lg:flex lg:flex-col">
-        <Link to="/app" className="px-6 py-5 text-xl font-semibold tracking-tight">
-          {t("app.name")}
+      <aside className="hidden border-r border-border bg-surface lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
+        <Link to="/app" className="flex items-center gap-2.5 px-5 py-5 text-xl font-semibold tracking-tight">
+          <BrandMark className="size-7" />
+          <span>{t("app.name")}</span>
         </Link>
-        <nav aria-label={t("nav.main")} className="flex-1 px-3">
-          <ul className="space-y-1">
+        <nav aria-label={t("nav.main")} className="flex-1 px-3 py-2">
+          <ul className="space-y-1.5">
             {navItems.map(({ to, end, icon: Icon, key }) => (
               <li key={to}>
                 <NavLink
@@ -71,45 +72,62 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
                   end={end}
                   className={({ isActive }) =>
                     cn(
-                      "flex items-center gap-3 rounded-control px-3 py-2.5 text-sm",
-                      isActive ? "bg-primary-soft font-medium text-text" : "text-text-muted hover:bg-surface-raised hover:text-text",
+                      "flex items-center gap-3 rounded-control border px-3.5 py-2.5 text-sm transition-colors",
+                      isActive
+                        ? "border-primary/25 bg-primary-soft font-semibold text-text"
+                        : "border-transparent text-text-muted hover:bg-surface-raised hover:text-text",
                     )
                   }
                 >
-                  <Icon className="size-5" aria-hidden />
-                  {t(key)}
+                  {({ isActive }) => (
+                    <>
+                      <Icon className={cn("size-5 shrink-0", isActive ? "text-primary" : "text-text-muted")} aria-hidden />
+                      <span>{t(key)}</span>
+                    </>
+                  )}
                 </NavLink>
               </li>
             ))}
           </ul>
         </nav>
         {me ? (
-          <div className="border-t border-border px-6 py-4 text-sm">
-            <p className="truncate font-medium">{me.name || me.email}</p>
-            <p className="truncate text-text-muted">{me.email}</p>
+          <div className="border-t border-border p-3">
+            <Link
+              to="/app/settings"
+              className="flex items-center gap-3 rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-surface-raised"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary">
+                {(me.name || me.email || "?").slice(0, 1).toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium text-text">{me.name || me.email}</p>
+                <p className="truncate text-xs text-text-muted">{me.email}</p>
+              </div>
+            </Link>
           </div>
         ) : null}
       </aside>
 
       <div className="flex min-w-0 flex-col pb-20 lg:pb-0">
-        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-surface/95 px-4 py-3 backdrop-blur sm:px-6">
-          <Link to="/app" className="text-lg font-semibold lg:hidden">
-            {t("app.name")}
+        <header className="sticky top-0 z-30 flex items-center gap-2.5 border-b border-border bg-surface/95 px-4 py-3 backdrop-blur sm:px-6">
+          <Link to="/app" className="inline-flex items-center gap-2 text-lg font-semibold lg:hidden">
+            <BrandMark className="size-6" />
+            <span>{t("app.name")}</span>
           </Link>
           <div className="min-w-0 flex-1">
             {headerExtra ?? (
-              <form onSubmit={submitHeaderSearch} className="hidden max-w-xs sm:block">
+              <form onSubmit={submitHeaderSearch} className="hidden max-w-sm sm:block">
                 <label htmlFor="header-app-search" className="sr-only">
                   {t("applications.searchPlaceholder")}
                 </label>
                 <div className="relative">
-                  <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-muted" />
+                  <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-text-muted" />
                   <input
                     id="header-app-search"
                     value={headerQuery}
                     onChange={(e) => setHeaderQuery(e.target.value)}
                     placeholder={t("applications.searchPlaceholder")}
-                    className="h-9 w-full rounded-control border border-border bg-surface-raised pr-3 pl-9 text-sm text-text placeholder:text-text-muted focus-visible:border-primary"
+                    className="h-9 w-full rounded-full border border-border bg-surface-raised pr-4 pl-10 text-sm text-text placeholder:text-text-muted transition-colors focus-visible:border-primary"
                   />
                 </div>
               </form>
@@ -129,18 +147,11 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
           <Button variant="ghost" size="sm" onClick={switchLanguage} aria-label={t("header.switchLanguage")}>
             {t("header.languageShort")}
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggle}
-            aria-label={theme === "dark" ? t("header.switchToLight") : t("header.switchToDark")}
-          >
-            {theme === "dark" ? <Sun aria-hidden /> : <Moon aria-hidden />}
-          </Button>
+          <ThemePillToggle />
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <Button variant="ghost" size="icon" aria-label={t("header.profileMenu")}>
-                <span className="flex size-8 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-text">
+                <span className="flex size-8 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary">
                   {(me?.name || me?.email || "?").slice(0, 1).toUpperCase()}
                 </span>
               </Button>

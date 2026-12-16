@@ -101,18 +101,20 @@ export function CalendarPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t("calendar.title")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("calendar.title")}</h1>
         <div className="flex items-center gap-2">
           <Button variant="secondary" size="sm" onClick={goToday}>
             {t("calendar.todayButton")}
           </Button>
-          <Button variant="ghost" size="icon" onClick={prevMonth} aria-label={t("calendar.prevMonth")}>
-            <ChevronLeft aria-hidden />
-          </Button>
-          <span className="tabular min-w-36 text-center text-sm font-semibold">{monthTitle}</span>
-          <Button variant="ghost" size="icon" onClick={nextMonth} aria-label={t("calendar.nextMonth")}>
-            <ChevronRight aria-hidden />
-          </Button>
+          <div className="inline-flex items-center rounded-control border border-border bg-surface p-0.5">
+            <Button variant="ghost" size="icon" className="size-8" onClick={prevMonth} aria-label={t("calendar.prevMonth")}>
+              <ChevronLeft aria-hidden />
+            </Button>
+            <span className="tabular min-w-36 px-2 text-center text-sm font-semibold">{monthTitle}</span>
+            <Button variant="ghost" size="icon" className="size-8" onClick={nextMonth} aria-label={t("calendar.nextMonth")}>
+              <ChevronRight aria-hidden />
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -138,7 +140,7 @@ export function CalendarPage() {
       ) : (
         <>
           {/* Desktop: ตารางเดือน */}
-          <section className="hidden overflow-hidden rounded-card border border-border bg-surface md:block">
+          <section className="jj-surface-card hidden overflow-hidden rounded-card border border-border bg-surface md:block">
             <div className="grid grid-cols-7 border-b border-border bg-surface-raised text-center text-xs font-medium text-text-muted">
               {weekdays.map((wd) => (
                 <div key={wd} className="py-2.5">
@@ -161,8 +163,8 @@ export function CalendarPage() {
                     <div className="flex items-center justify-between">
                       <span
                         className={cn(
-                          "tabular inline-flex size-6 items-center justify-center rounded-full text-xs font-medium",
-                          isToday ? "bg-primary text-primary-foreground" : "text-text-muted",
+                          "tabular inline-flex size-7 items-center justify-center rounded-full text-xs font-semibold",
+                          isToday ? "bg-primary text-primary-foreground shadow-xs" : "text-text-muted",
                         )}
                       >
                         {cell.day}
@@ -232,7 +234,7 @@ export function CalendarPage() {
           ) : null}
 
           {/* กำหนดการที่กำลังจะถึง (DESIGN.md › A5) */}
-          <section aria-labelledby="upcoming-cal-h" className="rounded-card border border-border bg-surface p-5 space-y-3">
+          <section aria-labelledby="upcoming-cal-h" className="jj-surface-card rounded-card border border-border bg-surface p-5 space-y-3">
             <h2 id="upcoming-cal-h" className="font-semibold">
               {t("calendar.upcomingTitle")}
             </h2>

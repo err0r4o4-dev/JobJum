@@ -1,10 +1,11 @@
-import { CalendarClock, Clock, Plus, Video } from "lucide-react";
+import { Award, Bookmark, CalendarClock, Clock, Plus, SearchCheck, Video, XCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useAddJob } from "@/app/AddJobContext";
 import { usePatchChecklistItem } from "@/features/checklist/api";
 import { DuplicateCheckPanel } from "@/features/duplicate-check/DuplicateCheckPanel";
 import type { Locale } from "@/shared/i18n/locale";
+import { cn } from "@/shared/lib/cn";
 import { formatDate, formatDateTime } from "@/shared/lib/dates";
 import type { ApplicationStatus } from "@/shared/lib/status";
 import { Button } from "@/shared/ui/button";
@@ -12,7 +13,17 @@ import { SilentBadge, StatusBadge } from "@/shared/ui/StatusBadge";
 import { useToday } from "./api";
 import { StatusDonutChart } from "./StatusDonutChart";
 
-const SUMMARY_STATUSES: ApplicationStatus[] = ["waiting", "interview", "offer", "rejected", "interested"];
+const SUMMARY_CARDS: Array<{
+  status: ApplicationStatus;
+  icon: typeof Clock;
+  badgeClass: string;
+}> = [
+  { status: "waiting", icon: Clock, badgeClass: "bg-status-waiting-bg text-status-waiting-fg" },
+  { status: "interview", icon: Video, badgeClass: "bg-status-interview-bg text-status-interview-fg" },
+  { status: "offer", icon: Award, badgeClass: "bg-status-offer-bg text-status-offer-fg" },
+  { status: "rejected", icon: XCircle, badgeClass: "bg-status-closed-bg text-status-closed-fg" },
+  { status: "interested", icon: Bookmark, badgeClass: "bg-status-interested-bg text-status-interested-fg" },
+];
 
 export function TodayPage() {
   const { t, i18n } = useTranslation();
@@ -32,7 +43,7 @@ export function TodayPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{t("today.title")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("today.title")}</h1>
         {data ? (
           <p className="tabular text-sm text-text-muted">
             {formatDate(data.today, locale)} · {t("today.appliedCount", { count: data.appliedTotal })}
@@ -43,32 +54,37 @@ export function TodayPage() {
       {/* 1. ช่องเช็กก่อนยื่น: จุดเด่นของหน้า (DESIGN.md › A5, A12) */}
       <section
         aria-labelledby="dup-check-heading"
-        className="rounded-frame border-2 border-primary/40 bg-surface p-5"
+        className="jj-surface-card rounded-frame border-2 border-primary/35 bg-surface p-5"
       >
-        <h2 id="dup-check-heading" className="mb-3 text-base font-semibold">
-          {t("duplicateCheck.title")}
-        </h2>
+        <div className="mb-3 flex items-center gap-2">
+          <span className="flex size-8 items-center justify-center rounded-control bg-primary-soft text-primary">
+            <SearchCheck className="size-4" aria-hidden />
+          </span>
+          <h2 id="dup-check-heading" className="text-base font-semibold">
+            {t("duplicateCheck.title")}
+          </h2>
+        </div>
         <DuplicateCheckPanel mode="standalone" onContinue={(payload) => openAddJob(payload)} />
       </section>
 
       {todayQuery.isPending ? (
         <div className="space-y-4" role="status" aria-label={t("common.loading")}>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-            {SUMMARY_STATUSES.map((s) => (
-              <div key={s} className="h-16 animate-pulse rounded-card border border-border bg-surface" />
+            {SUMMARY_CARDS.map((s) => (
+              <div key={s.status} className="h-24 animate-pulse rounded-card border border-border bg-surface" />
             ))}
           </div>
           <div className="h-48 animate-pulse rounded-card border border-border bg-surface" />
         </div>
       ) : todayQuery.isError ? (
-        <div role="alert" className="rounded-card border border-border bg-surface p-5 text-center">
+        <div role="alert" className="jj-surface-card rounded-card border border-border bg-surface p-5 text-center">
           <p className="text-sm text-text-muted">{t("common.errorGeneric")}</p>
           <Button variant="secondary" size="sm" className="mt-3" onClick={() => void todayQuery.refetch()}>
             {t("common.retry")}
           </Button>
         </div>
       ) : data && data.total === 0 ? (
-        <section className="rounded-card border border-border bg-surface p-8 text-center">
+        <section className="jj-surface-card rounded-card border border-border bg-surface p-8 text-center">
           <p className="text-text-muted">{t("applications.emptyTitle")}</p>
           <Button className="mt-4" onClick={() => openAddJob()}>
             <Plus aria-hidden />
@@ -79,26 +95,38 @@ export function TodayPage() {
         <>
           {/* 2. สรุปจำนวนแยกตามสถานะ กดไปหน้ารายการที่กรองไว้ได้ */}
           <section aria-label={t("today.chartTitle")} className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-            {SUMMARY_STATUSES.map((st) => (
+            {SUMMARY_CARDS.map(({ status: st, icon: Icon, badgeClass }) => (
               <Link
                 key={st}
                 to={`/app/applications?status=${st}`}
-                className="flex flex-col justify-between rounded-card border border-border bg-surface p-4 transition-colors hover:border-primary/50"
+                className="jj-surface-card group flex flex-col justify-between rounded-card border border-border bg-surface p-4 transition-colors hover:border-primary/50"
               >
-                <span className="text-xs text-text-muted">{t(`status.${st}`)}</span>
-                <span className="tabular mt-1 text-2xl font-semibold">{data.counts[st] ?? 0}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-text-muted">{t(`status.${st}`)}</span>
+                  <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-control", badgeClass)}>
+                    <Icon className="size-3.5" aria-hidden />
+                  </span>
+                </div>
+                <span className="tabular mt-3 text-2xl font-bold tracking-tight text-text">
+                  {data.counts[st] ?? 0}
+                </span>
               </Link>
             ))}
           </section>
 
           {/* 3–6. งานที่ต้องทำ / ใกล้ถึงกำหนด / ยังเงียบ มาก่อนสัดส่วนสถานะ (DESIGN.md › A2, A5) */}
-          <div className="grid gap-6 lg:grid-cols-[1fr_19rem]">
+          <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
             <div className="space-y-6">
               {/* 3. งานที่ต้องทำ */}
-              <section id="todo" aria-labelledby="todo-h" className="rounded-card border border-border bg-surface p-5 space-y-4">
-                <h2 id="todo-h" className="font-semibold">
-                  {t("today.todoTitle")}
-                </h2>
+              <section id="todo" aria-labelledby="todo-h" className="jj-surface-card rounded-card border border-border bg-surface p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 id="todo-h" className="font-semibold">
+                    {t("today.todoTitle")}
+                  </h2>
+                  <Link to="/app/calendar" className="text-xs font-medium text-primary hover:underline">
+                    {t("nav.calendar")}
+                  </Link>
+                </div>
                 {!hasTodo ? (
                   <p className="text-sm text-text-muted">{t("today.todoEmpty")}</p>
                 ) : (
@@ -109,10 +137,10 @@ export function TodayPage() {
                           <li key={iv.id}>
                             <Link
                               to={`/app/applications/${iv.applicationId}`}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-border bg-surface-raised px-3.5 py-2.5 text-sm hover:border-primary/50"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-border bg-surface-raised px-3.5 py-2.5 text-sm transition-colors hover:border-primary/50"
                             >
                               <div className="min-w-0">
-                                <p className="flex items-center gap-1.5 font-medium">
+                                <p className="flex items-center gap-2 font-medium">
                                   <Video className="size-4 shrink-0 text-event-interview" aria-hidden />
                                   <span className="text-event-interview">
                                     {iv.isToday ? t("today.interviewToday") : t("today.interviewTomorrow")}
@@ -137,9 +165,9 @@ export function TodayPage() {
                           <li key={fu.applicationId}>
                             <Link
                               to={`/app/applications/${fu.applicationId}`}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-border bg-surface-raised px-3.5 py-2.5 text-sm hover:border-primary/50"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-border bg-surface-raised px-3.5 py-2.5 text-sm transition-colors hover:border-primary/50"
                             >
-                              <p className="flex items-center gap-1.5 min-w-0 font-medium">
+                              <p className="flex min-w-0 items-center gap-2 font-medium">
                                 <CalendarClock className="size-4 shrink-0 text-event-follow-up" aria-hidden />
                                 <span className="text-event-follow-up">{t("today.followUpLabel")}</span>
                                 <span className="truncate">
@@ -186,7 +214,7 @@ export function TodayPage() {
               </section>
 
               {/* 4. ใกล้ถึงกำหนด (วันปิดรับของ interested ภายใน 7 วัน) */}
-              <section aria-labelledby="deadlines-h" className="rounded-card border border-border bg-surface p-5 space-y-3">
+              <section aria-labelledby="deadlines-h" className="jj-surface-card rounded-card border border-border bg-surface p-5 space-y-3">
                 <h2 id="deadlines-h" className="font-semibold">
                   {t("today.deadlinesTitle")}
                 </h2>
@@ -200,7 +228,7 @@ export function TodayPage() {
                           to={`/app/applications/${dl.applicationId}`}
                           className="flex flex-wrap items-center justify-between gap-2 text-sm hover:text-primary"
                         >
-                          <span className="flex items-center gap-1.5 font-medium">
+                          <span className="flex items-center gap-2 font-medium">
                             <Clock className="size-4 text-event-deadline" aria-hidden />
                             {dl.companyName} — {dl.position}
                           </span>
@@ -215,7 +243,7 @@ export function TodayPage() {
               </section>
 
               {/* 5. ยังเงียบ (waiting ที่เลย follow_up_date) */}
-              <section aria-labelledby="silent-h" className="rounded-card border border-border bg-surface p-5 space-y-3">
+              <section aria-labelledby="silent-h" className="jj-surface-card rounded-card border border-border bg-surface p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 id="silent-h" className="font-semibold">
                     {t("today.silentTitle")}
@@ -247,7 +275,7 @@ export function TodayPage() {
             </div>
 
             {/* 6. สัดส่วนสถานะ (donut + legend) อยู่ด้านขวาบน desktop และล่างสุดบนมือถือ */}
-            <aside aria-labelledby="chart-h" className="rounded-card border border-border bg-surface p-5 self-start">
+            <aside aria-labelledby="chart-h" className="jj-surface-card self-start rounded-card border border-border bg-surface p-5">
               <h2 id="chart-h" className="mb-4 font-semibold">
                 {t("today.chartTitle")}
               </h2>
@@ -256,7 +284,7 @@ export function TodayPage() {
           </div>
 
           {/* 7. ใบสมัครล่าสุด 5 รายการ */}
-          <section aria-labelledby="recent-h" className="rounded-card border border-border bg-surface p-5 space-y-3">
+          <section aria-labelledby="recent-h" className="jj-surface-card rounded-card border border-border bg-surface p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 id="recent-h" className="font-semibold">
                 {t("today.recentTitle")}
@@ -267,15 +295,14 @@ export function TodayPage() {
             </div>
             <ul className="divide-y divide-border">
               {data.recentApplications.map((app) => (
-                <li key={app.id} className="py-2.5">
+                <li key={app.id} className="py-3 first:pt-1 last:pb-1">
                   <Link
                     to={`/app/applications/${app.id}`}
                     className="flex flex-wrap items-center justify-between gap-2 text-sm hover:text-primary"
                   >
                     <div className="min-w-0">
-                      <p className="font-medium truncate">
-                        {app.companyName} — {app.position}
-                      </p>
+                      <p className="truncate font-semibold text-text">{app.companyName}</p>
+                      <p className="truncate text-xs text-text-muted">{app.position}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <StatusBadge status={app.status} />
