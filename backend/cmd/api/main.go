@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"jobjum/backend/internal/auth"
+	"jobjum/backend/internal/notifications"
 	"jobjum/backend/internal/platform/config"
 	"jobjum/backend/internal/platform/database"
 	"jobjum/backend/internal/server"
@@ -55,12 +56,20 @@ func run() error {
 		return err
 	}
 
+	var sender notifications.Sender
+	if cfg.ResendAPIKey != "" && cfg.ResendFrom != "" {
+		sender = notifications.NewResendSender(cfg.ResendAPIKey, cfg.ResendFrom)
+	}
+
 	e := server.New(server.Deps{
-		Pool:          pool,
-		Auth:          auth.Config{BaseURL: cfg.BaseURL, CookieSecure: cfg.CookieSecure, SessionTTL: 30 * 24 * time.Hour, FlowTTL: 10 * time.Minute},
-		Exchanger:     ex,
-		Verifier:      verifier,
-		AllowedOrigin: cfg.BaseURL,
+		Pool:              pool,
+		Auth:              auth.Config{BaseURL: cfg.BaseURL, CookieSecure: cfg.CookieSecure, SessionTTL: 30 * 24 * time.Hour, FlowTTL: 10 * time.Minute},
+		Exchanger:         ex,
+		Verifier:          verifier,
+		AllowedOrigin:     cfg.BaseURL,
+		InternalJobSecret: cfg.InternalJobSecret,
+		UnsubscribeSecret: cfg.UnsubscribeSecret,
+		EmailSender:       sender,
 	})
 
 	// ตั้ง timeout และขนาด header ตาม GO-HTTP-001

@@ -1,8 +1,11 @@
 import type { TFunction } from "i18next";
-import { ArrowLeft, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, CalendarPlus, ExternalLink, Pencil, Trash2, Video } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
+import { ChecklistSection } from "@/features/checklist/ChecklistSection";
+import { type Interview, useDeleteInterview } from "@/features/interviews/api";
+import { InterviewDialog } from "@/features/interviews/InterviewDialog";
 import { ApiError } from "@/shared/api/client";
 import type { Locale } from "@/shared/i18n/locale";
 import { cn } from "@/shared/lib/cn";
@@ -14,7 +17,7 @@ import { ChangeStatusDialog } from "./ChangeStatusDialog";
 import { DeleteApplicationDialog } from "./DeleteApplicationDialog";
 import { EditApplicationDialog } from "./EditApplicationDialog";
 
-type Tab = "details" | "timeline" | "notes";
+type Tab = "details" | "timeline" | "checklist" | "notes";
 
 function formatSalary(min: number | null, max: number | null, t: TFunction): string {
   const fmt = (n: number) => n.toLocaleString("en-US");
@@ -24,17 +27,24 @@ function formatSalary(min: number | null, max: number | null, t: TFunction): str
   return "—";
 }
 
+function isHttpUrl(v: string): boolean {
+  return /^https?:\/\/.+/i.test(v);
+}
+
 export function ApplicationDetailPage() {
   const { id } = useParams();
   const { t, i18n } = useTranslation();
   const locale = (i18n.language === "en" ? "en" : "th") as Locale;
   const detail = useApplication(id);
+  const deleteInterview = useDeleteInterview(id ?? "");
 
   const [tab, setTab] = useState<Tab>("details");
   const [statusOpen, setStatusOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [interviewOpen, setInterviewOpen] = useState(false);
+  const [editingInterview, setEditingInterview] = useState<Interview | null>(null);
 
   if (detail.isPending) {
     return (
@@ -68,15 +78,47 @@ export function ApplicationDetailPage() {
   const tabs: Array<{ id: Tab; label: string }> = [
     { id: "details", label: t("applications.tabDetails") },
     { id: "timeline", label: t("applications.tabTimeline") },
+    { id: "checklist", label: t("applications.tabChecklist") },
     { id: "notes", label: t("applications.tabNotes") },
   ];
 
-  const nextStepText =
-    app.status === "interested" && app.deadlineDate
+  // หาสัมภาษณ์ถัดไปที่ยังไม่ผ่านไป (ถ้าไม่มีให้ดูวันปิดรับหรือวันติดตามผล)
+  const nowIso = new Date().toISOString();
+  const nextInterview = app.interviews.find((iv) => iv.startsAt >= nowIso) ?? null;
+
+  const nextStepText = nextInterview
+    ? t("applications.nextStepInterview", {
+        round: nextInterview.round,
+        date: formatDateTime(nextInterview.startsAt, locale),
+      })
+    : app.status === "interested" && app.deadlineDate
       ? t("applications.nextStepDeadline", { date: formatDate(app.deadlineDate, locale) })
       : app.status === "waiting" && app.followUpDate
         ? t("applications.nextStepFollowUp", { date: formatDate(app.followUpDate, locale) })
         : t("applications.nextStepNone");
+
+  // รวมการเปลี่ยนสถานะและนัดสัมภาษณ์ลงใน Timeline เรียงตามเวลา (DESIGN.md › A5)
+  const timelineItems = [
+    ...app.events.map((ev) => ({
+      key: `ev-${ev.id}`,
+      at: ev.createdAt,
+      kind: "status" as const,
+      text: ev.fromStatus
+        ? t("applications.timelineChanged", {
+            from: t(`status.${ev.fromStatus}`),
+            to: t(`status.${ev.toStatus}`),
+          })
+        : t("applications.timelineCreated", { status: t(`status.${ev.toStatus}`) }),
+      sub: "",
+    })),
+    ...app.interviews.map((iv) => ({
+      key: `iv-${iv.id}`,
+      at: iv.startsAt,
+      kind: "interview" as const,
+      text: t("interviews.timelineLabel", { round: iv.round }),
+      sub: iv.locationOrLink,
+    })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
 
   return (
     <div className="space-y-6">
@@ -119,7 +161,7 @@ export function ApplicationDetailPage() {
       </section>
 
       {/* แท็บเนื้อหา (แท็บเอกสารยังไม่แสดงตาม OQ17) */}
-      <div role="tablist" className="flex gap-1 border-b border-border">
+      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-border">
         {tabs.map((tb) => (
           <button
             key={tb.id}
@@ -128,7 +170,7 @@ export function ApplicationDetailPage() {
             aria-selected={tab === tb.id}
             onClick={() => setTab(tb.id)}
             className={cn(
-              "min-h-10 border-b-2 px-4 text-sm font-medium transition-colors",
+              "min-h-10 shrink-0 border-b-2 px-4 text-sm font-medium transition-colors",
               tab === tb.id
                 ? "border-primary text-text"
                 : "border-transparent text-text-muted hover:text-text",
@@ -141,31 +183,104 @@ export function ApplicationDetailPage() {
 
       {tab === "details" ? (
         <div className="grid gap-5 lg:grid-cols-[1fr_18rem]">
-          <section className="rounded-card border border-border bg-surface p-5">
-            <dl className="grid gap-4 text-sm sm:grid-cols-2">
-              <DetailRow label={t("applications.fieldDeadline")} value={app.deadlineDate ? formatDate(app.deadlineDate, locale) : "—"} tabular />
-              <DetailRow label={t("applications.fieldAppliedDate")} value={app.appliedDate ? formatDate(app.appliedDate, locale) : "—"} tabular />
-              <DetailRow label={t("applications.fieldFollowUp")} value={app.followUpDate ? formatDate(app.followUpDate, locale) : "—"} tabular />
-              <DetailRow label={t("applications.fieldChannel")} value={app.channel ?? "—"} />
-              <DetailRow label={t("applications.fieldLocation")} value={app.location ?? "—"} />
-              <DetailRow label={t("applications.fieldSalaryMin")} value={formatSalary(app.salaryMin, app.salaryMax, t)} tabular />
-            </dl>
-            {app.url ? (
-              <div className="mt-5 border-t border-border pt-4">
-                <a
-                  href={app.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-                >
-                  <ExternalLink className="size-4" aria-hidden />
-                  {t("applications.openLink")}
-                </a>
-              </div>
-            ) : null}
-          </section>
+          <div className="space-y-5">
+            <section className="rounded-card border border-border bg-surface p-5">
+              <dl className="grid gap-4 text-sm sm:grid-cols-2">
+                <DetailRow label={t("applications.fieldDeadline")} value={app.deadlineDate ? formatDate(app.deadlineDate, locale) : "—"} tabular />
+                <DetailRow label={t("applications.fieldAppliedDate")} value={app.appliedDate ? formatDate(app.appliedDate, locale) : "—"} tabular />
+                <DetailRow label={t("applications.fieldFollowUp")} value={app.followUpDate ? formatDate(app.followUpDate, locale) : "—"} tabular />
+                <DetailRow label={t("applications.fieldChannel")} value={app.channel ?? "—"} />
+                <DetailRow label={t("applications.fieldLocation")} value={app.location ?? "—"} />
+                <DetailRow label={t("applications.fieldSalaryMin")} value={formatSalary(app.salaryMin, app.salaryMax, t)} tabular />
+              </dl>
+              {app.url ? (
+                <div className="mt-5 border-t border-border pt-4">
+                  <a
+                    href={app.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                  >
+                    <ExternalLink className="size-4" aria-hidden />
+                    {t("applications.openLink")}
+                  </a>
+                </div>
+              ) : null}
+            </section>
 
-          <aside className="rounded-card border border-border bg-surface p-5">
+            {/* นัดสัมภาษณ์ */}
+            <section className="rounded-card border border-border bg-surface p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold">{t("interviews.title")}</h2>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setEditingInterview(null);
+                    setInterviewOpen(true);
+                  }}
+                >
+                  <CalendarPlus aria-hidden />
+                  {t("interviews.addButton")}
+                </Button>
+              </div>
+              {app.interviews.length === 0 ? (
+                <p className="mt-3 text-sm text-text-muted">{t("interviews.empty")}</p>
+              ) : (
+                <ul className="mt-3 divide-y divide-border">
+                  {app.interviews.map((iv) => (
+                    <li key={iv.id} className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="flex items-center gap-1.5 font-medium">
+                          <Video className="size-4 text-event-interview" aria-hidden />
+                          <span>{iv.round}</span>
+                        </p>
+                        <p className="tabular text-xs text-text-muted">{formatDateTime(iv.startsAt, locale)}</p>
+                        {iv.locationOrLink ? (
+                          isHttpUrl(iv.locationOrLink) ? (
+                            <a
+                              href={iv.locationOrLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs text-primary hover:underline break-all"
+                            >
+                              <ExternalLink className="size-3.5 shrink-0" aria-hidden />
+                              {iv.locationOrLink}
+                            </a>
+                          ) : (
+                            <p className="text-xs text-text-muted">{iv.locationOrLink}</p>
+                          )
+                        ) : null}
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t("common.edit")}
+                          onClick={() => {
+                            setEditingInterview(iv);
+                            setInterviewOpen(true);
+                          }}
+                        >
+                          <Pencil className="size-4" aria-hidden />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t("common.delete")}
+                          onClick={() => deleteInterview.mutate(iv.id)}
+                        >
+                          <Trash2 className="size-4 text-danger" aria-hidden />
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+
+          <aside className="rounded-card border border-border bg-surface p-5 self-start">
             <h2 className="text-sm font-semibold">{t("applications.nextStepCard")}</h2>
             <p className="mt-2 text-sm text-text-muted">{nextStepText}</p>
           </aside>
@@ -175,21 +290,27 @@ export function ApplicationDetailPage() {
       {tab === "timeline" ? (
         <section className="rounded-card border border-border bg-surface p-5">
           <ol className="space-y-4">
-            {app.events.map((ev) => (
-              <li key={ev.id} className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-primary pl-4 text-sm">
-                <p>
-                  {ev.fromStatus
-                    ? t("applications.timelineChanged", {
-                        from: t(`status.${ev.fromStatus}`),
-                        to: t(`status.${ev.toStatus}`),
-                      })
-                    : t("applications.timelineCreated", { status: t(`status.${ev.toStatus}`) })}
-                </p>
-                <span className="tabular text-xs text-text-muted">{formatDateTime(ev.createdAt, locale)}</span>
+            {timelineItems.map((item) => (
+              <li
+                key={item.key}
+                className={cn(
+                  "flex flex-wrap items-center justify-between gap-2 border-l-2 pl-4 text-sm",
+                  item.kind === "interview" ? "border-event-interview" : "border-primary",
+                )}
+              >
+                <div>
+                  <p>{item.text}</p>
+                  {item.sub ? <p className="text-xs text-text-muted">{item.sub}</p> : null}
+                </div>
+                <span className="tabular text-xs text-text-muted">{formatDateTime(item.at, locale)}</span>
               </li>
             ))}
           </ol>
         </section>
+      ) : null}
+
+      {tab === "checklist" ? (
+        <ChecklistSection applicationId={app.id} items={app.checklistItems} />
       ) : null}
 
       {tab === "notes" ? (
@@ -214,6 +335,15 @@ export function ApplicationDetailPage() {
       <EditApplicationDialog application={app} open={editOpen} onOpenChange={setEditOpen} />
       <EditApplicationDialog application={app} open={notesOpen} notesOnly onOpenChange={setNotesOpen} />
       <DeleteApplicationDialog application={app} open={deleteOpen} onOpenChange={setDeleteOpen} redirectAfter />
+      <InterviewDialog
+        applicationId={app.id}
+        interview={editingInterview}
+        open={interviewOpen}
+        onOpenChange={(o) => {
+          setInterviewOpen(o);
+          if (!o) setEditingInterview(null);
+        }}
+      />
     </div>
   );
 }

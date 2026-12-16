@@ -63,6 +63,26 @@ export function SettingsPage() {
         </fieldset>
       </section>
 
+      <section className="rounded-card border border-border bg-surface p-5" aria-labelledby="notifications-h">
+        <h2 id="notifications-h" className="font-semibold">
+          {t("settings.notifications")}
+        </h2>
+        <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            role="switch"
+            aria-checked={me.emailNotificationsEnabled}
+            checked={me.emailNotificationsEnabled}
+            onChange={(e) => update.mutate({ emailNotificationsEnabled: e.target.checked })}
+            className="mt-1 size-4 accent-[var(--jj-primary)]"
+          />
+          <span className="space-y-1">
+            <span className="block font-medium text-text">{t("settings.notificationsToggle")}</span>
+            <span className="block text-xs text-text-muted">{t("settings.notificationsHint")}</span>
+          </span>
+        </label>
+      </section>
+
       <div aria-live="polite" className="min-h-5 text-sm">
         {update.isError ? <span className="text-danger">{t("common.saveFailed")}</span> : null}
         {update.isSuccess ? <span className="text-text-muted">{t("settings.saved")}</span> : null}

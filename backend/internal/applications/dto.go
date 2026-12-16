@@ -3,8 +3,10 @@ package applications
 import (
 	"time"
 
+	"jobjum/backend/internal/checklist"
 	"jobjum/backend/internal/dbgen"
 	"jobjum/backend/internal/domain"
+	"jobjum/backend/internal/interviews"
 	"jobjum/backend/internal/platform/httpx"
 )
 
@@ -39,10 +41,12 @@ type Event struct {
 	CreatedAt  time.Time `json:"createdAt"`
 }
 
-// Detail คือใบสมัครพร้อม Timeline
+// Detail คือใบสมัครพร้อม Timeline นัดสัมภาษณ์ และ Checklist
 type Detail struct {
 	Application
-	Events []Event `json:"events"`
+	Events         []Event                `json:"events"`
+	Interviews     []interviews.Interview `json:"interviews"`
+	ChecklistItems []checklist.Item       `json:"checklistItems"`
 }
 
 // IsSilent คำนวณ "ยังเงียบ": สถานะ waiting ที่เลยวันติดตามผลแล้ว (ไม่ใช่สถานะ)

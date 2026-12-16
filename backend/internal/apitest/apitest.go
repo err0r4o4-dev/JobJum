@@ -17,6 +17,7 @@ import (
 
 	"jobjum/backend/internal/auth"
 	"jobjum/backend/internal/dbgen"
+	"jobjum/backend/internal/notifications"
 	"jobjum/backend/internal/server"
 	"jobjum/backend/internal/testutil"
 )
@@ -26,20 +27,36 @@ const (
 	InternalSecret = "test-internal-secret"
 )
 
+// FakeEmailSender เก็บอีเมลใน memory เพื่อไม่ให้ส่งอีเมลจริงใน test (AGENTS.md)
+type FakeEmailSender struct {
+	Sent []notifications.EmailMessage
+	Err  error
+}
+
+func (f *FakeEmailSender) Send(_ context.Context, msg notifications.EmailMessage) error {
+	if f.Err != nil {
+		return f.Err
+	}
+	f.Sent = append(f.Sent, msg)
+	return nil
+}
+
 // Env ของ API test
 type Env struct {
-	T    *testing.T
-	E    *echo.Echo
-	Pool *pgxpool.Pool
-	Q    *dbgen.Queries
-	Now  time.Time
+	T      *testing.T
+	E      *echo.Echo
+	Pool   *pgxpool.Pool
+	Q      *dbgen.Queries
+	Now    time.Time
+	Mailer *FakeEmailSender
 }
 
 // New สร้าง server พร้อมฐานข้อมูลที่ว่างเปล่า
 func New(t *testing.T) *Env {
 	t.Helper()
 	pool := testutil.DB(t)
-	env := &Env{T: t, Pool: pool, Q: dbgen.New(pool), Now: time.Now()}
+	mailer := &FakeEmailSender{}
+	env := &Env{T: t, Pool: pool, Q: dbgen.New(pool), Now: time.Now(), Mailer: mailer}
 	env.E = server.New(server.Deps{
 		Pool: pool,
 		Auth: auth.Config{BaseURL: Origin, SessionTTL: time.Hour, FlowTTL: time.Minute},
@@ -48,6 +65,8 @@ func New(t *testing.T) *Env {
 		Verifier:          nil,
 		AllowedOrigin:     Origin,
 		InternalJobSecret: InternalSecret,
+		UnsubscribeSecret: InternalSecret,
+		EmailSender:       mailer,
 		Now:               func() time.Time { return env.Now },
 	})
 	return env

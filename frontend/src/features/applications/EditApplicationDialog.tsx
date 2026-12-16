@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -39,7 +39,17 @@ function parseSalary(v: string | undefined): number | null {
   return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : null;
 }
 
-export function EditApplicationDialog({
+export function EditApplicationDialog(props: {
+  application: Application;
+  open: boolean;
+  notesOnly?: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  if (!props.open) return null;
+  return <EditApplicationDialogInner {...props} />;
+}
+
+function EditApplicationDialogInner({
   application,
   open,
   notesOnly = false,
@@ -71,27 +81,6 @@ export function EditApplicationDialog({
       notes: application.notes,
     },
   });
-
-  useEffect(() => {
-    if (!open) return;
-    patch.reset();
-    setConfirmDiscard(false);
-    form.reset({
-      companyName: application.companyName,
-      position: application.position,
-      jobType: application.jobType,
-      url: application.url ?? "",
-      channel: application.channel ?? "",
-      location: application.location ?? "",
-      salaryMin: application.salaryMin != null ? String(application.salaryMin) : "",
-      salaryMax: application.salaryMax != null ? String(application.salaryMax) : "",
-      deadlineDate: application.deadlineDate ?? "",
-      appliedDate: application.appliedDate ?? "",
-      followUpDate: application.followUpDate ?? "",
-      notes: application.notes,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, application.id]);
 
   const requestClose = () => {
     if (form.formState.isDirty) {

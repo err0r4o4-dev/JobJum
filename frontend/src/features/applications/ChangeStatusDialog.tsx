@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { todayBangkok } from "@/shared/lib/dates";
 import {
@@ -12,7 +12,16 @@ import { Field, Input } from "@/shared/ui/Field";
 import { StatusBadge } from "@/shared/ui/StatusBadge";
 import { type Application, useChangeStatus } from "./api";
 
-export function ChangeStatusDialog({
+export function ChangeStatusDialog(props: {
+  application: Application;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  if (!props.open) return null;
+  return <ChangeStatusDialogInner {...props} />;
+}
+
+function ChangeStatusDialogInner({
   application,
   open,
   onOpenChange,
@@ -28,14 +37,6 @@ export function ChangeStatusDialog({
 
   const [selected, setSelected] = useState<ApplicationStatus | null>(recommended[0] ?? null);
   const [appliedDate, setAppliedDate] = useState(application.appliedDate ?? todayBangkok());
-
-  useEffect(() => {
-    if (!open) return;
-    change.reset();
-    setSelected(recommendedNextStatuses(application.status)[0] ?? null);
-    setAppliedDate(application.appliedDate ?? todayBangkok());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, application.id, application.status]);
 
   const showAppliedDate = application.status === "interested" && selected === "waiting";
 

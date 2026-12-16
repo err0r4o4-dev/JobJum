@@ -12,10 +12,15 @@ import (
 
 	"jobjum/backend/internal/applications"
 	"jobjum/backend/internal/auth"
+	"jobjum/backend/internal/calendar"
+	"jobjum/backend/internal/checklist"
 	"jobjum/backend/internal/companies"
 	"jobjum/backend/internal/dbgen"
 	"jobjum/backend/internal/duplicatecheck"
+	"jobjum/backend/internal/interviews"
+	"jobjum/backend/internal/notifications"
 	"jobjum/backend/internal/platform/httpx"
+	"jobjum/backend/internal/today"
 	"jobjum/backend/internal/users"
 )
 
@@ -27,6 +32,8 @@ type Deps struct {
 	Verifier          *oidc.IDTokenVerifier
 	AllowedOrigin     string
 	InternalJobSecret string
+	UnsubscribeSecret string
+	EmailSender       notifications.Sender
 	Now               func() time.Time
 }
 
@@ -39,14 +46,14 @@ func New(d Deps) *echo.Echo {
 	e.Use(middleware.Recover())
 	q := dbgen.New(d.Pool)
 
-	api := e.Group("/api", httpx.SecurityHeaders, httpx.OriginGuard(d.AllowedOrigin, "/api/internal/"))
+	api := e.Group("/api", httpx.SecurityHeaders, httpx.OriginGuard(d.AllowedOrigin, "/api/internal/", "/api/notifications/unsubscribe"))
 	api.GET("/healthz", func(c *echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 	})
 
 	authHandler := auth.NewHandler(q, d.Exchanger, d.Verifier, d.Auth)
-	// จำกัดอัตราเริ่ม login ต่อ IP (DESIGN.md › B10) [ข้อเสนอ]: เฉลี่ย 1 ครั้งต่อ 6 วินาที ต่อเนื่องได้ 20 ครั้ง
-	authHandler.Register(api, rateLimit(1.0/6, 20, func(c *echo.Context) (string, error) {
+	// จำกัดอัตราเริ่ม login ต่อ IP (DESIGN.md › B10) [ข้อเสนอ]: เฉลี่ย 1 ครั้งต่อวินาที ต่อเนื่องได้ 60 ครั้ง (รองรับ NAT ของหอพัก/มหาวิทยาลัย)
+	authHandler.Register(api, rateLimit(1, 60, func(c *echo.Context) (string, error) {
 		return c.RealIP(), nil
 	}))
 
@@ -54,10 +61,20 @@ func New(d Deps) *echo.Echo {
 	users.NewHandler(q).Register(private)
 	companies.NewHandler(q).Register(private)
 	applications.NewHandler(d.Pool, d.Now).Register(private)
+	interviews.NewHandler(q).Register(private)
+	checklist.NewHandler(q).Register(private)
+	today.NewHandler(q, d.Now).Register(private)
+	calendar.NewHandler(q, d.Now).Register(private)
 	// จำกัดอัตราเรียกเช็กซ้ำต่อผู้ใช้ (DESIGN.md › B10) [ข้อเสนอ]: เฉลี่ย 2 ครั้งต่อวินาที ต่อเนื่องได้ 30 ครั้ง
 	duplicatecheck.NewHandler(q).Register(private, rateLimit(2, 30, func(c *echo.Context) (string, error) {
 		return httpx.UUIDString(auth.UserID(c)), nil
 	}))
+
+	notifications.NewHandler(d.Pool, d.EmailSender, notifications.Config{
+		BaseURL:           d.AllowedOrigin,
+		InternalJobSecret: d.InternalJobSecret,
+		UnsubscribeSecret: d.UnsubscribeSecret,
+	}, d.Now).Register(api)
 
 	api.RouteNotFound("/*", func(c *echo.Context) error { return echo.ErrNotFound })
 	return e

@@ -13,9 +13,11 @@ import (
 	"github.com/labstack/echo/v5"
 
 	"jobjum/backend/internal/auth"
+	"jobjum/backend/internal/checklist"
 	"jobjum/backend/internal/companies"
 	"jobjum/backend/internal/dbgen"
 	"jobjum/backend/internal/domain"
+	"jobjum/backend/internal/interviews"
 	"jobjum/backend/internal/platform/httpx"
 )
 
@@ -133,7 +135,14 @@ func (h *Handler) create(c *echo.Context) error {
 			return err
 		}
 		id = a.ID
-		return q.CreateApplicationEvent(ctx, dbgen.CreateApplicationEventParams{ApplicationID: a.ID, ToStatus: req.Status})
+		if err := q.CreateApplicationEvent(ctx, dbgen.CreateApplicationEventParams{ApplicationID: a.ID, ToStatus: req.Status}); err != nil {
+			return err
+		}
+		locale := "th"
+		if u, err := q.GetUser(ctx, userID); err == nil {
+			locale = u.Locale
+		}
+		return checklist.Seed(ctx, q, a.ID, f.JobType, locale)
 	})
 	if err != nil {
 		return err
@@ -180,9 +189,28 @@ func (h *Handler) get(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
-	out := Detail{Application: FromRow(row, h.today()), Events: make([]Event, 0, len(events))}
+	ivRows, err := h.q.ListInterviewsByApplication(ctx, dbgen.ListInterviewsByApplicationParams{ApplicationID: id, UserID: userID})
+	if err != nil {
+		return err
+	}
+	clRows, err := h.q.ListChecklistItemsByApplication(ctx, dbgen.ListChecklistItemsByApplicationParams{ApplicationID: id, UserID: userID})
+	if err != nil {
+		return err
+	}
+	out := Detail{
+		Application:    FromRow(row, h.today()),
+		Events:         make([]Event, 0, len(events)),
+		Interviews:     make([]interviews.Interview, 0, len(ivRows)),
+		ChecklistItems: make([]checklist.Item, 0, len(clRows)),
+	}
 	for _, e := range events {
 		out.Events = append(out.Events, Event{ID: httpx.UUIDString(e.ID), FromStatus: e.FromStatus, ToStatus: e.ToStatus, CreatedAt: e.CreatedAt})
+	}
+	for _, iv := range ivRows {
+		out.Interviews = append(out.Interviews, interviews.FromRow(iv))
+	}
+	for _, ci := range clRows {
+		out.ChecklistItems = append(out.ChecklistItems, checklist.FromRow(ci))
 	}
 	return c.JSON(http.StatusOK, out)
 }

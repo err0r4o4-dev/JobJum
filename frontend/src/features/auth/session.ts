@@ -26,6 +26,17 @@ export function useUpdateMe() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (patch: MePatch) => api<Me>("/me", { method: "PATCH", body: patch }),
+    onMutate: (patch) => {
+      const prev = qc.getQueryData<Me>(meKey);
+      if (prev) {
+        qc.setQueryData<Me>(meKey, { ...prev, ...patch });
+      }
+      void qc.cancelQueries({ queryKey: meKey });
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(meKey, ctx.prev);
+    },
     onSuccess: (me) => qc.setQueryData(meKey, me),
   });
 }

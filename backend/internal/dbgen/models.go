@@ -40,6 +40,15 @@ type ApplicationEvent struct {
 	CreatedAt     time.Time
 }
 
+type ChecklistItem struct {
+	ID            pgtype.UUID
+	ApplicationID pgtype.UUID
+	Label         string
+	IsDone        bool
+	Position      int32
+	CreatedAt     time.Time
+}
+
 type Company struct {
 	ID             pgtype.UUID
 	UserID         pgtype.UUID
@@ -55,6 +64,26 @@ type CompanyAlias struct {
 	Alias           string
 	NormalizedAlias string
 	CreatedAt       time.Time
+}
+
+type Interview struct {
+	ID             pgtype.UUID
+	ApplicationID  pgtype.UUID
+	Round          string
+	StartsAt       time.Time
+	LocationOrLink string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type Notification struct {
+	ID            pgtype.UUID
+	ApplicationID pgtype.UUID
+	Kind          string
+	DueDate       time.Time
+	SendStatus    string
+	SentAt        *time.Time
+	CreatedAt     time.Time
 }
 
 type OauthFlow struct {

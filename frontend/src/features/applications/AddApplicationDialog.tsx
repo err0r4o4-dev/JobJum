@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -54,7 +54,17 @@ function parseSalary(v: string | undefined): number | null {
   return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : null;
 }
 
-export function AddApplicationDialog({
+export function AddApplicationDialog(props: {
+  open: boolean;
+  initialPayload?: CheckContinuePayload | null;
+  onOpenChange: (open: boolean) => void;
+  onSaved: (app: Application) => void;
+}) {
+  if (!props.open) return null;
+  return <AddApplicationDialogInner {...props} />;
+}
+
+function AddApplicationDialogInner({
   open,
   initialPayload,
   onOpenChange,
@@ -70,56 +80,26 @@ export function AddApplicationDialog({
   const create = useCreateApplication();
   const defaultJobType: JobType = me?.defaultJobTypes[0] ?? "full_time";
 
-  const [step, setStep] = useState<1 | 2>(1);
+  // popup เพิ่มงานเริ่มที่ขั้นเช็กซ้ำเสมอ (DESIGN.md › A5) เว้นแต่ส่งผลเช็กมาจากหน้าหลัก
+  const [step, setStep] = useState<1 | 2>(initialPayload ? 2 : 1);
   const [showOptional, setShowOptional] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      companyName: "",
+      companyId: initialPayload?.companyId,
+      companyName: initialPayload?.companyName ?? "",
       position: "",
       jobType: defaultJobType,
       status: "waiting",
+      url: initialPayload?.url ?? "",
       appliedDate: todayBangkok(),
       notes: "",
     },
   });
 
   const statusValue = useWatch({ control: form.control, name: "status" });
-
-  useEffect(() => {
-    if (!open) return;
-    create.reset();
-    setShowOptional(false);
-    setConfirmDiscard(false);
-    if (initialPayload) {
-      setStep(2);
-      form.reset({
-        companyId: initialPayload.companyId,
-        companyName: initialPayload.companyName,
-        position: "",
-        jobType: defaultJobType,
-        status: "waiting",
-        url: initialPayload.url ?? "",
-        appliedDate: todayBangkok(),
-        notes: "",
-      });
-    } else {
-      // popup เพิ่มงานเริ่มที่ขั้นเช็กซ้ำเสมอ (DESIGN.md › A5)
-      setStep(1);
-      form.reset({
-        companyName: "",
-        position: "",
-        jobType: defaultJobType,
-        status: "waiting",
-        url: "",
-        appliedDate: todayBangkok(),
-        notes: "",
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, initialPayload]);
 
   const requestClose = () => {
     if (step === 2 && form.formState.isDirty) {

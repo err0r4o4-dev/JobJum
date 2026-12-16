@@ -3,6 +3,7 @@ import { ApplicationDetailPage } from "@/features/applications/ApplicationDetail
 import { ApplicationsPage } from "@/features/applications/ApplicationsPage";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { RequireAuth } from "@/features/auth/RequireAuth";
+import { CalendarPage } from "@/features/calendar/CalendarPage";
 import { LandingPage } from "@/features/landing/LandingPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { TodayPage } from "@/features/today/TodayPage";
@@ -23,6 +24,7 @@ export const router = createBrowserRouter([
       { index: true, element: <TodayPage /> },
       { path: "applications", element: <ApplicationsPage /> },
       { path: "applications/:id", element: <ApplicationDetailPage /> },
+      { path: "calendar", element: <CalendarPage /> },
       { path: "settings", element: <SettingsPage /> },
       { path: "*", element: <NotFound /> },
     ],

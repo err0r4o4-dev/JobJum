@@ -203,6 +203,702 @@ export interface paths {
         };
         trace?: never;
     };
+    "/duplicate-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** เช็กก่อนยื่น (URL → โดเมนบริษัท → ชื่อหรือชื่อเรียกอื่น) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DuplicateCheckRequest"];
+                };
+            };
+            responses: {
+                /** @description ผลเช็กซ้ำ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DuplicateCheckResult"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                429: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{id}/aliases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** บันทึกชื่อเรียกอื่นหลังผู้ใช้ยืนยันว่าเป็นบริษัทเดียวกัน */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        alias: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description บันทึกแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CompanyAlias"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    status?: components["schemas"]["ApplicationStatus"];
+                    jobType?: components["schemas"]["JobType"];
+                    silent?: boolean;
+                    q?: string;
+                    sort?: "updated" | "deadline";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description รายการใบสมัครและตัวนับตามสถานะ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApplicationList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateApplication"];
+                };
+            };
+            responses: {
+                /** @description ใบสมัครที่สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Application"];
+                    };
+                };
+                400: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/applications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description รายละเอียดใบสมัครพร้อม Timeline */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApplicationDetail"];
+                    };
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ลบแล้ว */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PatchApplication"];
+                };
+            };
+            responses: {
+                /** @description ใบสมัครหลังแก้ไข */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Application"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        trace?: never;
+    };
+    "/applications/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        status: components["schemas"]["ApplicationStatus"];
+                        /** Format: date */
+                        appliedDate?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description ใบสมัครหลังเปลี่ยนสถานะ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Application"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/applications/{id}/interviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description รายการนัดสัมภาษณ์ของใบสมัคร */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["Interview"][];
+                        };
+                    };
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateInterview"];
+                };
+            };
+            responses: {
+                /** @description นัดสัมภาษณ์ที่สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Interview"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interviews/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ลบแล้ว */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PatchInterview"];
+                };
+            };
+            responses: {
+                /** @description นัดสัมภาษณ์หลังแก้ไข */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Interview"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        trace?: never;
+    };
+    "/applications/{id}/checklist-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        label: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description รายการ Checklist ที่สร้างแล้ว */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistItem"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checklist-items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ลบแล้ว */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        label?: string;
+                        isDone?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description รายการ Checklist หลังแก้ไข */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChecklistItem"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        trace?: never;
+    };
+    "/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ข้อมูลหน้าวันนี้ตามเขตเวลา Asia/Bangkok */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TodayResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description เหตุการณ์ในช่วงวันที่ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CalendarResponse"];
+                    };
+                };
+                400: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** แสดงหน้ายืนยันการปิดการแจ้งเตือนทางอีเมล (ห้ามเปลี่ยนข้อมูล) */
+        get: {
+            parameters: {
+                query: {
+                    token: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description หน้ายืนยันการปิดการแจ้งเตือน */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** ยืนยันปิดการแจ้งเตือนทางอีเมล (รองรับทั้งฟอร์มและ RFC 8058 One-Click) */
+        post: {
+            parameters: {
+                query?: {
+                    token?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ปิดการแจ้งเตือนแล้ว */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/jobs/daily-digest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** เรียก job สร้างและส่งอีเมลสรุปประจำวัน (ต้องส่ง Bearer secret) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description สรุปผลการรัน job */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DailyDigestSummary"];
+                    };
+                };
+                401: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -231,6 +927,283 @@ export interface components {
             locale?: components["schemas"]["Locale"];
             emailNotificationsEnabled?: boolean;
             onboarded?: boolean;
+        };
+        /** @enum {string} */
+        ApplicationStatus: "interested" | "waiting" | "interview" | "offer" | "accepted" | "rejected" | "declined" | "withdrawn";
+        /** @enum {string} */
+        InitialStatus: "interested" | "waiting";
+        DuplicateCheckRequest: {
+            query: string;
+            companyName?: string | null;
+        };
+        DuplicateCheckResult: {
+            /** @enum {string} */
+            outcome: "not_found" | "same_position" | "same_company" | "interested" | "similar";
+            /** @enum {string|null} */
+            matchedBy: "url" | "domain" | "name" | null;
+            company: null | {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            applications: components["schemas"]["MatchedApplication"][];
+            candidates: {
+                /** Format: uuid */
+                companyId: string;
+                name: string;
+                score: number;
+            }[];
+            input: {
+                isUrl: boolean;
+                normalizedUrl?: string;
+                domain?: string;
+                sharedDomain: boolean;
+            };
+        };
+        MatchedApplication: {
+            /** Format: uuid */
+            id: string;
+            companyName: string;
+            position: string;
+            jobType: components["schemas"]["JobType"];
+            status: components["schemas"]["ApplicationStatus"];
+            /** Format: date */
+            appliedDate: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CompanyAlias: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            alias: string;
+        };
+        Application: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            companyName: string;
+            position: string;
+            jobType: components["schemas"]["JobType"];
+            url: string | null;
+            channel: string | null;
+            location: string | null;
+            salaryMin: number | null;
+            salaryMax: number | null;
+            status: components["schemas"]["ApplicationStatus"];
+            /** Format: date */
+            deadlineDate: string | null;
+            /** Format: date */
+            appliedDate: string | null;
+            /** Format: date */
+            followUpDate: string | null;
+            notes: string;
+            isSilent: boolean;
+            /** Format: date-time */
+            statusUpdatedAt: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ApplicationEvent: {
+            /** Format: uuid */
+            id: string;
+            fromStatus: string | null;
+            toStatus: components["schemas"]["ApplicationStatus"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ApplicationDetail: components["schemas"]["Application"] & {
+            events: components["schemas"]["ApplicationEvent"][];
+            interviews: components["schemas"]["Interview"][];
+            checklistItems: components["schemas"]["ChecklistItem"][];
+        };
+        Interview: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            applicationId: string;
+            round: string;
+            /** Format: date-time */
+            startsAt: string;
+            locationOrLink: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CreateInterview: {
+            round: string;
+            /** Format: date-time */
+            startsAt: string;
+            locationOrLink?: string;
+        };
+        PatchInterview: {
+            round?: string;
+            /** Format: date-time */
+            startsAt?: string;
+            locationOrLink?: string;
+        };
+        ChecklistItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            applicationId: string;
+            label: string;
+            isDone: boolean;
+            position: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TodayFollowUp: {
+            /** Format: uuid */
+            applicationId: string;
+            companyName: string;
+            position: string;
+            status: components["schemas"]["ApplicationStatus"];
+            /** Format: date */
+            followUpDate: string;
+        };
+        TodayInterview: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            applicationId: string;
+            companyName: string;
+            position: string;
+            round: string;
+            /** Format: date-time */
+            startsAt: string;
+            locationOrLink: string;
+            isToday: boolean;
+        };
+        TodayChecklistTask: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            applicationId: string;
+            companyName: string;
+            position: string;
+            label: string;
+            isDone: boolean;
+        };
+        TodayDeadline: {
+            /** Format: uuid */
+            applicationId: string;
+            companyName: string;
+            position: string;
+            /** Format: date */
+            deadlineDate: string;
+        };
+        TodaySilent: {
+            /** Format: uuid */
+            applicationId: string;
+            companyName: string;
+            position: string;
+            /** Format: date */
+            appliedDate: string | null;
+            /** Format: date */
+            followUpDate: string;
+        };
+        TodayResponse: {
+            /** Format: date */
+            today: string;
+            counts: {
+                [key: string]: number;
+            };
+            total: number;
+            appliedTotal: number;
+            followUpsDue: components["schemas"]["TodayFollowUp"][];
+            upcomingInterviews: components["schemas"]["TodayInterview"][];
+            pendingChecklist: components["schemas"]["TodayChecklistTask"][];
+            upcomingDeadlines: components["schemas"]["TodayDeadline"][];
+            silentApplications: components["schemas"]["TodaySilent"][];
+            recentApplications: components["schemas"]["Application"][];
+        };
+        /** @enum {string} */
+        CalendarEventKind: "deadline" | "follow_up" | "interview";
+        CalendarEvent: {
+            id: string;
+            kind: components["schemas"]["CalendarEventKind"];
+            /** Format: date */
+            date: string;
+            /** Format: date-time */
+            startsAt: string | null;
+            /** Format: uuid */
+            applicationId: string;
+            companyName: string;
+            position: string;
+            status: components["schemas"]["ApplicationStatus"];
+            round: string | null;
+            locationOrLink: string | null;
+        };
+        CalendarResponse: {
+            /** Format: date */
+            today: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            events: components["schemas"]["CalendarEvent"][];
+        };
+        DailyDigestSummary: {
+            /** Format: date */
+            date: string;
+            usersProcessed: number;
+            emailsSent: number;
+            skipped: number;
+            failed: number;
+            unknown: number;
+        };
+        ApplicationList: {
+            items: components["schemas"]["Application"][];
+            counts: {
+                [key: string]: number;
+            };
+            silentCount: number;
+            total: number;
+        };
+        CreateApplication: {
+            /** Format: uuid */
+            companyId?: string | null;
+            companyName?: string | null;
+            position: string;
+            jobType: components["schemas"]["JobType"];
+            status: components["schemas"]["InitialStatus"];
+            url?: string | null;
+            channel?: string | null;
+            location?: string | null;
+            salaryMin?: number | null;
+            salaryMax?: number | null;
+            /** Format: date */
+            deadlineDate?: string | null;
+            /** Format: date */
+            appliedDate?: string | null;
+            /** Format: date */
+            followUpDate?: string | null;
+            notes?: string | null;
+        };
+        PatchApplication: {
+            /** Format: uuid */
+            companyId?: string | null;
+            companyName?: string | null;
+            position?: string;
+            jobType?: components["schemas"]["JobType"];
+            url?: string | null;
+            channel?: string | null;
+            location?: string | null;
+            salaryMin?: number | null;
+            salaryMax?: number | null;
+            /** Format: date */
+            deadlineDate?: string | null;
+            /** Format: date */
+            appliedDate?: string | null;
+            /** Format: date */
+            followUpDate?: string | null;
+            notes?: string;
         };
     };
     responses: {

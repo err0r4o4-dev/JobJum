@@ -1,0 +1,31 @@
+name: Daily Digest Email
+
+on:
+  schedule:
+    # 02:00 UTC = 09:00 Asia/Bangkok (UTC+7)
+    # หมายเหตุตามเอกสาร GitHub Actions: schedule เป็น best-effort อาจเริ่มช้ากว่าเวลาที่ตั้งไว้ได้ในช่วงโหลดสูง (โดยเฉพาะต้นชั่วโมง)
+    # และหากโหลดสูงมากบางรอบอาจถูกข้ามได้ (DESIGN.md › B8)
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  daily-digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger daily digest job
+        env:
+          JOBJUM_API_URL: ${{ secrets.JOBJUM_API_URL }}
+          INTERNAL_JOB_SECRET: ${{ secrets.INTERNAL_JOB_SECRET }}
+        run: |
+          if [ -z "$JOBJUM_API_URL" ] || [ -z "$INTERNAL_JOB_SECRET" ]; then
+            echo "Missing JOBJUM_API_URL or INTERNAL_JOB_SECRET secret" >&2
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            --max-time 60 \
+            -X POST "${JOBJUM_API_URL%/}/api/internal/jobs/daily-digest" \
+            -H "Authorization: Bearer ${INTERNAL_JOB_SECRET}" \
+            -H "Accept: application/json"

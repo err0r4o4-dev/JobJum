@@ -18,6 +18,10 @@ type Config struct {
 	OIDCIssuer         string
 	GoogleClientID     string
 	GoogleClientSecret string
+	InternalJobSecret  string
+	UnsubscribeSecret  string
+	ResendAPIKey       string
+	ResendFrom         string
 	CookieSecure       bool
 	AutoMigrate        bool
 }
@@ -41,6 +45,10 @@ func Load(getenv func(string) string) (Config, error) {
 		OIDCIssuer:         get("OIDC_ISSUER", "https://accounts.google.com"),
 		GoogleClientID:     get("GOOGLE_CLIENT_ID", ""),
 		GoogleClientSecret: get("GOOGLE_CLIENT_SECRET", ""),
+		InternalJobSecret:  get("INTERNAL_JOB_SECRET", ""),
+		UnsubscribeSecret:  get("UNSUBSCRIBE_SECRET", ""),
+		ResendAPIKey:       get("RESEND_API_KEY", ""),
+		ResendFrom:         get("RESEND_FROM", ""),
 	}
 	if c.Env != "development" && c.Env != "production" {
 		return c, fmt.Errorf("APP_ENV must be development or production")

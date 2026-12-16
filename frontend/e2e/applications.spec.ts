@@ -68,6 +68,6 @@ test("duplicate check warns on same company but never blocks saving", async ({ p
   await expect(dialog).toBeHidden();
 
   await page.goto("/app/applications");
-  await expect(page.getByText("Frontend Engineer").first()).toBeVisible();
-  await expect(page.getByText("Product Manager").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Frontend Engineer" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Product Manager" })).toBeVisible();
 });
