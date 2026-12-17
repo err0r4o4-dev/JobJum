@@ -50,15 +50,20 @@ stack นี้ยืนยันแล้ว **[ตกลงแล้ว]** ([D
 
 ## รันบนเครื่อง
 
-ต้องมี Go, Node.js, Docker Desktop และ PowerShell 7
+ต้องมี Docker Desktop เท่านั้น
 
 ```powershell
-cd backend; go mod download; cd ..
-cd frontend; npm ci; cd ..
-pwsh ./scripts/dev.ps1
+docker compose up -d --build --wait
 ```
 
-แล้วเปิด `http://localhost:5173` ถ้าไม่ได้ตั้ง `GOOGLE_CLIENT_ID` ระบบจะใช้ fake OIDC provider บนเครื่องแทน Google ซึ่งให้ login เป็นอีเมลใดก็ได้ ใช้สำหรับ dev เท่านั้น
+แล้วเปิด `http://localhost:5173` ถ้าไม่ได้ตั้ง `GOOGLE_CLIENT_ID` ใน `.env` ระบบจะใช้ fake OIDC provider ใน container แทน Google ซึ่งให้ login เป็นอีเมลใดก็ได้ ใช้สำหรับ dev เท่านั้น หยุดด้วย `docker compose down`
+
+รัน test ใน container:
+
+```powershell
+docker compose run --rm backend-test    # go vet, gofmt, go test -p 1 กับฐาน jobjum_test
+docker compose run --rm frontend-test   # lint, typecheck, vitest
+```
 
 ### Environment variables ของ API
 
@@ -77,7 +82,7 @@ pwsh ./scripts/dev.ps1
 
 Google OAuth client ต้องตั้ง redirect URI เป็น `<APP_BASE_URL>/api/auth/google/callback`
 
-บนเครื่อง ให้คัดลอก `.env.example` เป็น `.env` แล้วใส่ `GOOGLE_CLIENT_ID` กับ `GOOGLE_CLIENT_SECRET` จากนั้น `scripts/dev.ps1` จะโหลดค่าให้เอง ค่าที่ตั้งไว้ใน shell อยู่แล้วจะไม่ถูกเขียนทับ
+บนเครื่อง ให้คัดลอก `.env.example` เป็น `.env` แล้วใส่ `GOOGLE_CLIENT_ID` กับ `GOOGLE_CLIENT_SECRET` และตั้ง `OIDC_ISSUER=https://accounts.google.com` จากนั้น Docker Compose จะอ่าน `.env` ให้เอง
 
 ## เอกสาร
 

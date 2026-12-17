@@ -45,9 +45,10 @@ services:
       PORT: "8080"
       DATABASE_URL: postgres://jobjum:jobjum_local_dev@db:5432/jobjum?sslmode=disable
       APP_BASE_URL: http://localhost:5173
-      OIDC_ISSUER: http://localhost:9400
-      GOOGLE_CLIENT_ID: jobjum-dev
-      GOOGLE_CLIENT_SECRET: jobjum-dev-secret
+      # ค่าเริ่มต้นใช้ fake OIDC ถ้าจะใช้ Google จริง ให้ตั้งทั้ง 3 ค่าใน .env (Compose อ่าน .env ให้เอง)
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:9400}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-jobjum-dev}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-jobjum-dev-secret}
       INTERNAL_JOB_SECRET: dev-internal-secret
       AUTO_MIGRATE: "true"
 
@@ -59,6 +60,24 @@ services:
       - "127.0.0.1:5173:5173"
     environment:
       JOBJUM_API_URL: http://fakeoidc:8080
+
+  # test ใน container: docker compose run --rm backend-test / frontend-test
+  backend-test:
+    profiles: ["test"]
+    build:
+      context: ./backend
+      target: builder
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TEST_DATABASE_URL: postgres://jobjum:jobjum_local_dev@db:5432/jobjum_test?sslmode=disable
+    command: ["sh", "-c", "go vet ./... && out=$$(gofmt -l .) && if [ -n \"$$out\" ]; then echo \"gofmt: $$out\"; exit 1; fi && go test -p 1 ./..."]
+
+  frontend-test:
+    profiles: ["test"]
+    build: ./frontend
+    command: ["sh", "-c", "npm run lint && npm run typecheck && npm test"]
 
 volumes:
   jobjum-db:
