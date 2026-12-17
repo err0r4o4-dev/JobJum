@@ -1,5 +1,19 @@
 import type { TFunction } from "i18next";
-import { ArrowLeft, Banknote, Calendar, CalendarClock, CalendarPlus, Clock, ExternalLink, Globe, MapPin, Pencil, Trash2, Video } from "lucide-react";
+import {
+  ArrowLeft,
+  Banknote,
+  Calendar,
+  CalendarClock,
+  CalendarPlus,
+  Clock,
+  Compass,
+  ExternalLink,
+  Globe,
+  MapPin,
+  Pencil,
+  Trash2,
+  Video,
+} from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
@@ -49,8 +63,8 @@ export function ApplicationDetailPage() {
   if (detail.isPending) {
     return (
       <div className="space-y-4" role="status" aria-label={t("common.loading")}>
-        <div className="h-28 animate-pulse rounded-card border border-border bg-surface" />
-        <div className="h-48 animate-pulse rounded-card border border-border bg-surface" />
+        <div className="h-32 animate-pulse rounded-frame border border-border bg-surface/70" />
+        <div className="h-56 animate-pulse rounded-card border border-border bg-surface/70" />
       </div>
     );
   }
@@ -58,8 +72,10 @@ export function ApplicationDetailPage() {
   if (detail.isError) {
     const is404 = detail.error instanceof ApiError && detail.error.status === 404;
     return (
-      <div role="alert" className="rounded-card border border-border bg-surface p-6 text-center">
-        <p className="text-text-muted">{is404 ? t("applications.notFound") : t("common.errorGeneric")}</p>
+      <div role="alert" className="jj-glass-card rounded-card border border-border p-8 text-center">
+        <p className="font-medium text-text-muted">
+          {is404 ? t("applications.notFound") : t("common.errorGeneric")}
+        </p>
         <div className="mt-4 flex justify-center gap-2">
           <Button asChild variant="secondary">
             <Link to="/app/applications">{t("applications.title")}</Link>
@@ -82,7 +98,6 @@ export function ApplicationDetailPage() {
     { id: "notes", label: t("applications.tabNotes") },
   ];
 
-  // หาสัมภาษณ์ถัดไปที่ยังไม่ผ่านไป (ถ้าไม่มีให้ดูวันปิดรับหรือวันติดตามผล)
   const nowIso = new Date().toISOString();
   const nextInterview = app.interviews.find((iv) => iv.startsAt >= nowIso) ?? null;
 
@@ -97,7 +112,6 @@ export function ApplicationDetailPage() {
         ? t("applications.nextStepFollowUp", { date: formatDate(app.followUpDate, locale) })
         : t("applications.nextStepNone");
 
-  // รวมการเปลี่ยนสถานะและนัดสัมภาษณ์ลงใน Timeline เรียงตามเวลา (DESIGN.md › A5)
   const timelineItems = [
     ...app.events.map((ev) => ({
       key: `ev-${ev.id}`,
@@ -124,21 +138,20 @@ export function ApplicationDetailPage() {
     <div className="space-y-6">
       <Link
         to="/app/applications"
-        className="inline-flex items-center gap-1.5 text-sm text-text-muted hover:text-text"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-text-muted transition-colors hover:text-text"
       >
         <ArrowLeft className="size-4" aria-hidden />
         {t("applications.backToList")}
       </Link>
 
-      {/* ส่วนหัวอยู่ด้านบนเสมอ */}
-      <section className="jj-surface-card rounded-card border border-border bg-surface p-5 sm:p-6">
+      <section className="jj-glass-elevated rounded-frame border border-border p-5 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 space-y-1">
-            <h1 className="text-2xl font-semibold">{app.companyName}</h1>
-            <p className="text-base text-text-muted">
+          <div className="min-w-0 space-y-1.5">
+            <h1 className="text-2xl font-bold tracking-tight text-text sm:text-3xl">{app.companyName}</h1>
+            <p className="text-base font-medium text-text-muted">
               {app.position} · {t(`jobType.${app.jobType}`)}
             </p>
-            <div className="flex flex-wrap items-center gap-2 pt-2">
+            <div className="flex flex-wrap items-center gap-2.5 pt-2">
               <StatusBadge status={app.status} />
               {app.isSilent ? <SilentBadge /> : null}
               <span className="text-xs text-text-muted">
@@ -153,15 +166,17 @@ export function ApplicationDetailPage() {
               <Pencil aria-hidden />
               {t("common.edit")}
             </Button>
-            <Button variant="ghost" onClick={() => setDeleteOpen(true)} aria-label={t("common.delete")}>
+            <Button variant="ghost" size="icon" onClick={() => setDeleteOpen(true)} aria-label={t("common.delete")}>
               <Trash2 className="text-danger" aria-hidden />
             </Button>
           </div>
         </div>
       </section>
 
-      {/* แท็บเนื้อหา (แท็บเอกสารยังไม่แสดงตาม OQ17) */}
-      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-border">
+      <div
+        role="tablist"
+        className="inline-flex max-w-full gap-1 overflow-x-auto rounded-control border border-border bg-surface/80 p-1 backdrop-blur-sm"
+      >
         {tabs.map((tb) => (
           <button
             key={tb.id}
@@ -170,10 +185,10 @@ export function ApplicationDetailPage() {
             aria-selected={tab === tb.id}
             onClick={() => setTab(tb.id)}
             className={cn(
-              "min-h-10 shrink-0 border-b-2 px-4 text-sm font-medium transition-colors",
+              "min-h-9 shrink-0 rounded-[9px] px-4 text-sm font-medium transition-all",
               tab === tb.id
-                ? "border-primary text-text"
-                : "border-transparent text-text-muted hover:text-text",
+                ? "bg-primary-soft font-semibold text-text shadow-xs dark:bg-[#102347]"
+                : "text-text-muted hover:text-text",
             )}
           >
             {tb.label}
@@ -182,25 +197,47 @@ export function ApplicationDetailPage() {
       </div>
 
       {tab === "details" ? (
-        <div className="grid gap-5 lg:grid-cols-[1fr_19rem]">
+        <div className="grid gap-5 lg:grid-cols-[1fr_20rem] lg:items-start">
           <div className="space-y-5">
-            <section className="jj-surface-card rounded-card border border-border bg-surface p-5">
-              <h2 className="mb-4 font-semibold">{t("applications.infoTitle")}</h2>
+            <section className="jj-glass-card rounded-card border border-border p-5 sm:p-6">
+              <h2 className="mb-5 text-base font-bold tracking-tight text-text">
+                {t("applications.infoTitle")}
+              </h2>
               <dl className="grid gap-4 text-sm sm:grid-cols-2">
-                <DetailRow icon={Clock} label={t("applications.fieldDeadline")} value={app.deadlineDate ? formatDate(app.deadlineDate, locale) : "—"} tabular />
-                <DetailRow icon={Calendar} label={t("applications.fieldAppliedDate")} value={app.appliedDate ? formatDate(app.appliedDate, locale) : "—"} tabular />
-                <DetailRow icon={CalendarClock} label={t("applications.fieldFollowUp")} value={app.followUpDate ? formatDate(app.followUpDate, locale) : "—"} tabular />
+                <DetailRow
+                  icon={Clock}
+                  label={t("applications.fieldDeadline")}
+                  value={app.deadlineDate ? formatDate(app.deadlineDate, locale) : "—"}
+                  tabular
+                />
+                <DetailRow
+                  icon={Calendar}
+                  label={t("applications.fieldAppliedDate")}
+                  value={app.appliedDate ? formatDate(app.appliedDate, locale) : "—"}
+                  tabular
+                />
+                <DetailRow
+                  icon={CalendarClock}
+                  label={t("applications.fieldFollowUp")}
+                  value={app.followUpDate ? formatDate(app.followUpDate, locale) : "—"}
+                  tabular
+                />
                 <DetailRow icon={Globe} label={t("applications.fieldChannel")} value={app.channel ?? "—"} />
                 <DetailRow icon={MapPin} label={t("applications.fieldLocation")} value={app.location ?? "—"} />
-                <DetailRow icon={Banknote} label={t("applications.fieldSalaryMin")} value={formatSalary(app.salaryMin, app.salaryMax, t)} tabular />
+                <DetailRow
+                  icon={Banknote}
+                  label={t("applications.fieldSalaryMin")}
+                  value={formatSalary(app.salaryMin, app.salaryMax, t)}
+                  tabular
+                />
               </dl>
               {app.url ? (
-                <div className="mt-5 border-t border-border pt-4">
+                <div className="mt-5 border-t border-border/70 pt-4">
                   <a
                     href={app.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
                   >
                     <ExternalLink className="size-4" aria-hidden />
                     {t("applications.openLink")}
@@ -209,10 +246,9 @@ export function ApplicationDetailPage() {
               ) : null}
             </section>
 
-            {/* นัดสัมภาษณ์ */}
-            <section className="jj-surface-card rounded-card border border-border bg-surface p-5">
+            <section className="jj-glass-card rounded-card border border-border p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-semibold">{t("interviews.title")}</h2>
+                <h2 className="text-base font-bold tracking-tight text-text">{t("interviews.title")}</h2>
                 <Button
                   variant="secondary"
                   size="sm"
@@ -226,24 +262,31 @@ export function ApplicationDetailPage() {
                 </Button>
               </div>
               {app.interviews.length === 0 ? (
-                <p className="mt-3 text-sm text-text-muted">{t("interviews.empty")}</p>
+                <p className="mt-4 rounded-control border border-dashed border-border px-4 py-5 text-center text-sm text-text-muted">
+                  {t("interviews.empty")}
+                </p>
               ) : (
-                <ul className="mt-3 divide-y divide-border">
+                <ul className="mt-4 space-y-2.5">
                   {app.interviews.map((iv) => (
-                    <li key={iv.id} className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
-                      <div className="min-w-0 space-y-0.5">
-                        <p className="flex items-center gap-1.5 font-medium">
-                          <Video className="size-4 text-event-interview" aria-hidden />
+                    <li
+                      key={iv.id}
+                      className="flex flex-wrap items-start justify-between gap-3 rounded-control border border-border bg-surface-raised/70 p-3.5 text-sm"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <p className="flex items-center gap-2 font-semibold text-text">
+                          <Video className="size-4 shrink-0 text-event-interview" aria-hidden />
                           <span>{iv.round}</span>
                         </p>
-                        <p className="tabular text-xs text-text-muted">{formatDateTime(iv.startsAt, locale)}</p>
+                        <p className="tabular text-xs font-medium text-text-muted">
+                          {formatDateTime(iv.startsAt, locale)}
+                        </p>
                         {iv.locationOrLink ? (
                           isHttpUrl(iv.locationOrLink) ? (
                             <a
                               href={iv.locationOrLink}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-xs text-primary hover:underline break-all"
+                              className="inline-flex items-center gap-1 break-all text-xs font-medium text-primary hover:underline"
                             >
                               <ExternalLink className="size-3.5 shrink-0" aria-hidden />
                               {iv.locationOrLink}
@@ -257,6 +300,7 @@ export function ApplicationDetailPage() {
                         <Button
                           variant="ghost"
                           size="icon"
+                          className="size-8"
                           aria-label={t("common.edit")}
                           onClick={() => {
                             setEditingInterview(iv);
@@ -268,6 +312,7 @@ export function ApplicationDetailPage() {
                         <Button
                           variant="ghost"
                           size="icon"
+                          className="size-8"
                           aria-label={t("common.delete")}
                           onClick={() => deleteInterview.mutate(iv.id)}
                         >
@@ -281,29 +326,37 @@ export function ApplicationDetailPage() {
             </section>
           </div>
 
-          <aside className="jj-surface-card self-start rounded-card border border-primary/30 bg-primary-soft/50 p-5">
-            <h2 className="text-sm font-semibold text-text">{t("applications.nextStepCard")}</h2>
-            <p className="mt-2 text-sm text-text">{nextStepText}</p>
+          <aside className="jj-glass-elevated rounded-card border border-primary/35 p-5 dark:border-[#2B4E8A] sm:p-6">
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary-soft text-primary dark:border-[#2B4E8A] dark:bg-[#102347]">
+                <Compass className="size-4" aria-hidden />
+              </span>
+              <h2 className="text-sm font-bold tracking-tight text-text">{t("applications.nextStepCard")}</h2>
+            </div>
+            <p className="mt-3 text-sm leading-relaxed text-text">{nextStepText}</p>
           </aside>
         </div>
       ) : null}
 
       {tab === "timeline" ? (
-        <section className="rounded-card border border-border bg-surface p-5">
-          <ol className="space-y-4">
+        <section className="jj-glass-card rounded-card border border-border p-5 sm:p-6">
+          <ol className="relative space-y-5 pl-6 before:absolute before:top-2 before:bottom-2 before:left-[7px] before:w-px before:bg-border">
             {timelineItems.map((item) => (
-              <li
-                key={item.key}
-                className={cn(
-                  "flex flex-wrap items-center justify-between gap-2 border-l-2 pl-4 text-sm",
-                  item.kind === "interview" ? "border-event-interview" : "border-primary",
-                )}
-              >
-                <div>
-                  <p>{item.text}</p>
-                  {item.sub ? <p className="text-xs text-text-muted">{item.sub}</p> : null}
+              <li key={item.key} className="relative flex flex-wrap items-start justify-between gap-2 text-sm">
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute top-1.5 -left-6 size-3.5 rounded-full border-2 border-surface",
+                    item.kind === "interview" ? "bg-event-interview" : "bg-primary",
+                  )}
+                />
+                <div className="min-w-0">
+                  <p className="font-medium text-text">{item.text}</p>
+                  {item.sub ? <p className="mt-0.5 text-xs text-text-muted">{item.sub}</p> : null}
                 </div>
-                <span className="tabular text-xs text-text-muted">{formatDateTime(item.at, locale)}</span>
+                <span className="tabular text-xs font-medium text-text-muted">
+                  {formatDateTime(item.at, locale)}
+                </span>
               </li>
             ))}
           </ol>
@@ -315,19 +368,22 @@ export function ApplicationDetailPage() {
       ) : null}
 
       {tab === "notes" ? (
-        <section className="rounded-card border border-border bg-surface p-5">
+        <section className="jj-glass-card rounded-card border border-border p-5 sm:p-6">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-semibold">{t("applications.tabNotes")}</h2>
+            <h2 className="text-base font-bold tracking-tight text-text">{t("applications.tabNotes")}</h2>
             <Button variant="secondary" size="sm" onClick={() => setNotesOpen(true)}>
               <Pencil aria-hidden />
               {t("applications.editNotes")}
             </Button>
           </div>
-          {/* แสดงโน้ตเป็น text ธรรมดาเสมอ ห้าม render เป็น HTML (DESIGN.md › B10) */}
           {app.notes ? (
-            <p className="mt-3 whitespace-pre-wrap text-sm">{app.notes}</p>
+            <p className="mt-4 whitespace-pre-wrap rounded-control border border-border bg-surface-raised/60 p-4 text-sm leading-relaxed text-text">
+              {app.notes}
+            </p>
           ) : (
-            <p className="mt-3 text-sm text-text-muted">{t("applications.emptyNotes")}</p>
+            <p className="mt-4 rounded-control border border-dashed border-border px-4 py-6 text-center text-sm text-text-muted">
+              {t("applications.emptyNotes")}
+            </p>
           )}
         </section>
       ) : null}
@@ -361,13 +417,13 @@ function DetailRow({
   tabular?: boolean;
 }) {
   return (
-    <div className="flex items-start gap-3">
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-control bg-surface-raised text-text-muted">
+    <div className="flex items-start gap-3 rounded-control border border-border/60 bg-surface-raised/45 p-3">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary-soft text-primary dark:border-[#2B4E8A] dark:bg-[#102347]">
         <Icon className="size-4" aria-hidden />
       </span>
       <div className="min-w-0">
         <dt className="text-xs text-text-muted">{label}</dt>
-        <dd className={cn("mt-0.5 font-medium text-text", tabular && "tabular")}>{value}</dd>
+        <dd className={cn("mt-0.5 font-semibold text-text", tabular && "tabular")}>{value}</dd>
       </div>
     </div>
   );

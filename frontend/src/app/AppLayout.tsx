@@ -1,4 +1,4 @@
-import { CalendarDays, FileText, Home, ListChecks, LogOut, Plus, Search, Settings, X } from "lucide-react";
+import { CalendarDays, CheckCircle2, FileText, Home, ListChecks, LogOut, Plus, Search, Settings, X } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,7 +11,7 @@ import type { CheckContinuePayload } from "@/features/duplicate-check/DuplicateC
 import { OnboardingDialog } from "@/features/onboarding/OnboardingDialog";
 import { applyLocale } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
-import { BrandMark } from "@/shared/ui/BrandMark";
+import { BrandWordmark } from "@/shared/ui/BrandMark";
 import { Button } from "@/shared/ui/button";
 import { ThemePillToggle } from "@/shared/ui/ThemePillToggle";
 import { AddJobContext } from "./AddJobContext";
@@ -54,20 +54,218 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
     void navigate(q ? `/app/applications?q=${encodeURIComponent(q)}` : "/app/applications");
   };
 
+  const userInitial = (me?.name || me?.email || "?").slice(0, 1).toUpperCase();
+
   return (
     <AddJobContext.Provider value={{ openAddJob }}>
-    <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-control focus:bg-surface focus:p-2">
-        {t("common.skipToContent")}
-      </a>
-      {/* แถบนำทางด้านซ้ายบน desktop */}
-      <aside className="hidden border-r border-border bg-surface lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
-        <Link to="/app" className="flex items-center gap-2.5 px-5 py-5 text-xl font-semibold tracking-tight">
-          <BrandMark className="size-7" />
-          <span>{t("app.name")}</span>
-        </Link>
-        <nav aria-label={t("nav.main")} className="flex-1 px-3 py-2">
-          <ul className="space-y-1.5">
+      <div className="jj-app-canvas relative min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
+        <div
+          aria-hidden
+          className="pointer-events-none fixed -top-48 left-24 z-0 size-[30rem] rounded-full bg-[#3B82F6]/8 blur-3xl dark:bg-[#1D63DC]/14"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none fixed right-0 bottom-0 z-0 size-[26rem] rounded-full bg-[#0EA5E9]/6 blur-3xl dark:bg-[#0D47A1]/12"
+        />
+
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-control focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg"
+        >
+          {t("common.skipToContent")}
+        </a>
+
+        <aside className="relative z-20 hidden border-r border-border/80 bg-surface/85 backdrop-blur-md dark:border-[#1B2E52] dark:bg-[#081226]/90 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
+          <div className="flex h-16 items-center px-5">
+            <Link to="/app" aria-label={t("app.name")}>
+              <BrandWordmark markClassName="size-7" className="text-lg" />
+            </Link>
+          </div>
+
+          <nav aria-label={t("nav.main")} className="flex-1 px-3 py-3">
+            <ul className="space-y-1.5">
+              {navItems.map(({ to, end, icon: Icon, key }) => (
+                <li key={to}>
+                  <NavLink
+                    to={to}
+                    end={end}
+                    className={({ isActive }) =>
+                      cn(
+                        "flex items-center gap-3 rounded-control border px-3.5 py-2.5 text-sm transition-all",
+                        isActive
+                          ? "border-primary/30 bg-primary-soft/90 font-semibold text-text shadow-xs dark:border-[#2B4E8A] dark:bg-[#102347]"
+                          : "border-transparent font-medium text-text-muted hover:bg-surface-raised/80 hover:text-text",
+                      )
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <Icon
+                          className={cn("size-4.5 shrink-0", isActive ? "text-primary" : "text-text-muted")}
+                          aria-hidden
+                        />
+                        <span>{t(key)}</span>
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          {me ? (
+            <div className="border-t border-border/80 p-3 dark:border-[#1B2E52]">
+              <Link
+                to="/app/settings"
+                className="flex items-center gap-3 rounded-control border border-transparent px-2.5 py-2 text-sm transition-colors hover:border-border hover:bg-surface-raised/80"
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-cta-from to-cta-to text-sm font-bold text-cta-foreground shadow-xs">
+                  {userInitial}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-text">{me.name || me.email}</p>
+                  <p className="truncate text-xs text-text-muted">{me.email}</p>
+                </div>
+              </Link>
+            </div>
+          ) : null}
+        </aside>
+
+        <div className="relative z-10 flex min-w-0 flex-col pb-20 lg:pb-0">
+          <header className="sticky top-0 z-30 flex h-16 items-center gap-2.5 border-b border-border/80 bg-surface/82 px-4 backdrop-blur-md dark:border-[#1B2E52] dark:bg-[#081226]/82 sm:px-6 lg:px-8">
+            <Link to="/app" aria-label={t("app.name")} className="lg:hidden">
+              <BrandWordmark markClassName="size-6" className="text-base" />
+            </Link>
+
+            <div className="min-w-0 flex-1">
+              {headerExtra ??
+                (!isApplicationsList ? (
+                  <form onSubmit={submitHeaderSearch} className="hidden max-w-md sm:block">
+                    <label htmlFor="header-app-search" className="sr-only">
+                      {t("applications.searchPlaceholder")}
+                    </label>
+                    <div className="relative">
+                      <Search
+                        aria-hidden
+                        className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-text-muted"
+                      />
+                      <input
+                        id="header-app-search"
+                        value={headerQuery}
+                        onChange={(e) => setHeaderQuery(e.target.value)}
+                        placeholder={t("applications.searchPlaceholder")}
+                        className="h-10 w-full rounded-full border border-border bg-input-bg pr-4 pl-10 text-sm text-text placeholder:text-text-muted transition-colors focus-visible:border-primary"
+                      />
+                    </div>
+                  </form>
+                ) : null)}
+            </div>
+
+            <Button asChild variant="secondary" size="sm" className="hidden sm:inline-flex">
+              <Link to="/app#todo">
+                <ListChecks aria-hidden />
+                {t("header.todoShortcut")}
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="icon" className="sm:hidden" aria-label={t("header.todoShortcut")}>
+              <Link to="/app#todo">
+                <ListChecks aria-hidden />
+              </Link>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={switchLanguage} aria-label={t("header.switchLanguage")}>
+              {t("header.languageShort")}
+            </Button>
+            <ThemePillToggle />
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <Button variant="ghost" size="icon" aria-label={t("header.profileMenu")} className="rounded-full">
+                  <span className="flex size-8 items-center justify-center rounded-full bg-gradient-to-r from-cta-from to-cta-to text-xs font-bold text-cta-foreground shadow-xs">
+                    {userInitial}
+                  </span>
+                </Button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="end"
+                  sideOffset={8}
+                  className="jj-glass-elevated z-50 min-w-56 rounded-card border border-border p-1.5 text-sm text-text"
+                >
+                  {me ? (
+                    <div className="border-b border-border/70 px-3 py-2.5">
+                      <p className="truncate font-semibold text-text">{me.name || me.email}</p>
+                      <p className="truncate text-xs text-text-muted">{me.email}</p>
+                    </div>
+                  ) : null}
+                  <div className="pt-1">
+                    <DropdownMenu.Item asChild>
+                      <Link
+                        to="/app/settings"
+                        className="flex items-center gap-2.5 rounded-control px-3 py-2 font-medium outline-none data-[highlighted]:bg-surface-raised"
+                      >
+                        <Settings className="size-4 text-text-muted" aria-hidden />
+                        {t("nav.settings")}
+                      </Link>
+                    </DropdownMenu.Item>
+                    <DropdownMenu.Item
+                      onSelect={() => logout.mutate()}
+                      className="flex cursor-pointer items-center gap-2.5 rounded-control px-3 py-2 font-medium text-danger outline-none data-[highlighted]:bg-surface-raised"
+                    >
+                      <LogOut className="size-4" aria-hidden />
+                      {t("header.logout")}
+                    </DropdownMenu.Item>
+                  </div>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          </header>
+
+          <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pb-24">
+            <Outlet />
+          </main>
+
+          <div aria-live="polite" className="fixed right-4 bottom-24 z-40 lg:right-6 lg:bottom-22">
+            {savedToast ? (
+              <div className="jj-glass-elevated flex items-center gap-3 rounded-card border border-border px-4 py-3 text-sm">
+                <CheckCircle2 className="size-4 shrink-0 text-status-interview-fg" aria-hidden />
+                <span>
+                  {t("applications.savedToast")}: <strong>{savedToast.companyName}</strong>
+                </span>
+                <Link
+                  to={`/app/applications/${savedToast.id}`}
+                  onClick={() => setSavedToast(null)}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  {t("duplicateCheck.viewDetail")}
+                </Link>
+                <button
+                  type="button"
+                  aria-label={t("common.close")}
+                  onClick={() => setSavedToast(null)}
+                  className="inline-flex size-6 items-center justify-center rounded-lg text-text-muted hover:bg-surface-raised hover:text-text"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="fixed right-4 bottom-20 z-30 flex items-center gap-2.5 lg:right-6 lg:bottom-6">
+            {floating}
+            {!isApplicationsList ? (
+              <Button size="lg" className="rounded-full px-5 shadow-lg" onClick={() => openAddJob()}>
+                <Plus aria-hidden />
+                {t("common.addJob")}
+              </Button>
+            ) : null}
+            <ChatWidget />
+          </div>
+        </div>
+
+        <nav
+          aria-label={t("nav.main")}
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border/80 bg-surface/92 backdrop-blur-md dark:border-[#1B2E52] dark:bg-[#081226]/92 lg:hidden"
+        >
+          <ul className="grid grid-cols-4 px-1 py-1">
             {navItems.map(({ to, end, icon: Icon, key }) => (
               <li key={to}>
                 <NavLink
@@ -75,195 +273,30 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
                   end={end}
                   className={({ isActive }) =>
                     cn(
-                      "flex items-center gap-3 rounded-control border px-3.5 py-2.5 text-sm transition-colors",
-                      isActive
-                        ? "border-primary/25 bg-primary-soft font-semibold text-text"
-                        : "border-transparent text-text-muted hover:bg-surface-raised hover:text-text",
+                      "flex flex-col items-center gap-1 rounded-control py-1.5 text-[11px] transition-colors",
+                      isActive ? "bg-primary-soft/80 font-semibold text-primary" : "font-medium text-text-muted",
                     )
                   }
                 >
-                  {({ isActive }) => (
-                    <>
-                      <Icon className={cn("size-5 shrink-0", isActive ? "text-primary" : "text-text-muted")} aria-hidden />
-                      <span>{t(key)}</span>
-                    </>
-                  )}
+                  <Icon className="size-5" aria-hidden />
+                  <span>{t(key)}</span>
                 </NavLink>
               </li>
             ))}
           </ul>
         </nav>
-        {me ? (
-          <div className="border-t border-border p-3">
-            <Link
-              to="/app/settings"
-              className="flex items-center gap-3 rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-surface-raised"
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary">
-                {(me.name || me.email || "?").slice(0, 1).toUpperCase()}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium text-text">{me.name || me.email}</p>
-                <p className="truncate text-xs text-text-muted">{me.email}</p>
-              </div>
-            </Link>
-          </div>
-        ) : null}
-      </aside>
 
-      <div className="flex min-w-0 flex-col pb-20 lg:pb-0">
-        <header className="sticky top-0 z-30 flex items-center gap-2.5 border-b border-border bg-surface/95 px-4 py-3 backdrop-blur sm:px-6">
-          <Link to="/app" className="inline-flex items-center gap-2 text-lg font-semibold lg:hidden">
-            <BrandMark className="size-6" />
-            <span>{t("app.name")}</span>
-          </Link>
-          <div className="min-w-0 flex-1">
-            {headerExtra ??
-              (!isApplicationsList ? (
-                <form onSubmit={submitHeaderSearch} className="hidden max-w-sm sm:block">
-                  <label htmlFor="header-app-search" className="sr-only">
-                    {t("applications.searchPlaceholder")}
-                  </label>
-                  <div className="relative">
-                    <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-text-muted" />
-                    <input
-                      id="header-app-search"
-                      value={headerQuery}
-                      onChange={(e) => setHeaderQuery(e.target.value)}
-                      placeholder={t("applications.searchPlaceholder")}
-                      className="h-9 w-full rounded-full border border-border bg-surface-raised pr-4 pl-10 text-sm text-text placeholder:text-text-muted transition-colors focus-visible:border-primary"
-                    />
-                  </div>
-                </form>
-              ) : null)}
-          </div>
-          <Button asChild variant="secondary" size="sm" className="hidden sm:inline-flex">
-            <Link to="/app#todo">
-              <ListChecks aria-hidden />
-              {t("header.todoShortcut")}
-            </Link>
-          </Button>
-          <Button asChild variant="ghost" size="icon" className="sm:hidden" aria-label={t("header.todoShortcut")}>
-            <Link to="/app#todo">
-              <ListChecks aria-hidden />
-            </Link>
-          </Button>
-          <Button variant="ghost" size="sm" onClick={switchLanguage} aria-label={t("header.switchLanguage")}>
-            {t("header.languageShort")}
-          </Button>
-          <ThemePillToggle />
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger asChild>
-              <Button variant="ghost" size="icon" aria-label={t("header.profileMenu")}>
-                <span className="flex size-8 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary">
-                  {(me?.name || me?.email || "?").slice(0, 1).toUpperCase()}
-                </span>
-              </Button>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content
-                align="end"
-                sideOffset={6}
-                className="z-50 min-w-52 rounded-card border border-border bg-surface p-1 text-sm text-text shadow-lg"
-              >
-                {me ? (
-                  <div className="px-3 py-2">
-                    <p className="truncate font-medium">{me.name || me.email}</p>
-                    <p className="truncate text-text-muted">{me.email}</p>
-                  </div>
-                ) : null}
-                <DropdownMenu.Item asChild>
-                  <Link to="/app/settings" className="flex items-center gap-2 rounded-control px-3 py-2 outline-none data-[highlighted]:bg-surface-raised">
-                    <Settings className="size-4" aria-hidden />
-                    {t("nav.settings")}
-                  </Link>
-                </DropdownMenu.Item>
-                <DropdownMenu.Item
-                  onSelect={() => logout.mutate()}
-                  className="flex cursor-pointer items-center gap-2 rounded-control px-3 py-2 outline-none data-[highlighted]:bg-surface-raised"
-                >
-                  <LogOut className="size-4" aria-hidden />
-                  {t("header.logout")}
-                </DropdownMenu.Item>
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
-        </header>
-
-        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-24 sm:px-6">
-          <Outlet />
-        </main>
-
-        {/* แจ้งว่าบันทึกแล้ว พร้อมลิงก์ไปหน้ารายละเอียด (DESIGN.md › A3, A5) */}
-        <div aria-live="polite" className="fixed right-4 bottom-20 z-40 lg:bottom-20">
-          {savedToast ? (
-            <div className="flex items-center gap-3 rounded-card border border-border bg-surface px-4 py-3 text-sm shadow-lg">
-              <span>
-                {t("applications.savedToast")}: <strong>{savedToast.companyName}</strong>
-              </span>
-              <Link
-                to={`/app/applications/${savedToast.id}`}
-                onClick={() => setSavedToast(null)}
-                className="font-medium text-primary hover:underline"
-              >
-                {t("duplicateCheck.viewDetail")}
-              </Link>
-              <button
-                type="button"
-                aria-label={t("common.close")}
-                onClick={() => setSavedToast(null)}
-                className="inline-flex size-6 items-center justify-center rounded-control text-text-muted hover:bg-surface-raised"
-              >
-                <X className="size-4" aria-hidden />
-              </button>
-            </div>
-          ) : null}
-        </div>
-
-        {/* ปุ่มลอย "+ เพิ่มงาน" และ "แชทผู้ช่วย" วางเรียงไม่ทับกันทั้ง desktop และมือถือ (DESIGN.md › A5) */}
-        <div className="fixed right-4 bottom-20 z-30 flex items-center gap-2 lg:right-6 lg:bottom-6">
-          {floating}
-          {!isApplicationsList ? (
-            <Button size="lg" className="shadow-lg" onClick={() => openAddJob()}>
-              <Plus aria-hidden />
-              {t("common.addJob")}
-            </Button>
-          ) : null}
-          <ChatWidget />
-        </div>
+        {me ? <OnboardingDialog me={me} /> : null}
+        <AddApplicationDialog
+          open={addOpen}
+          initialPayload={addPrefill}
+          onOpenChange={(o) => {
+            setAddOpen(o);
+            if (!o) setAddPrefill(null);
+          }}
+          onSaved={(created) => setSavedToast(created)}
+        />
       </div>
-
-      {/* แถบนำทางด้านล่างบนมือถือ */}
-      <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface lg:hidden">
-        <ul className="grid grid-cols-4">
-          {navItems.map(({ to, end, icon: Icon, key }) => (
-            <li key={to}>
-              <NavLink
-                to={to}
-                end={end}
-                className={({ isActive }) =>
-                  cn("flex flex-col items-center gap-1 py-2 text-xs", isActive ? "font-medium text-primary" : "text-text-muted")
-                }
-              >
-                <Icon className="size-5" aria-hidden />
-                {t(key)}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      {me ? <OnboardingDialog me={me} /> : null}
-      <AddApplicationDialog
-        open={addOpen}
-        initialPayload={addPrefill}
-        onOpenChange={(o) => {
-          setAddOpen(o);
-          if (!o) setAddPrefill(null);
-        }}
-        onSaved={(created) => setSavedToast(created)}
-      />
-    </div>
     </AddJobContext.Provider>
   );
 }

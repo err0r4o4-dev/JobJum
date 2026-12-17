@@ -1,4 +1,15 @@
-import { Award, Bookmark, CalendarClock, Clock, Plus, SearchCheck, Video, XCircle } from "lucide-react";
+import {
+  AlertCircle,
+  Award,
+  Bookmark,
+  CalendarClock,
+  CheckSquare,
+  Clock,
+  Plus,
+  SearchCheck,
+  Video,
+  XCircle,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useAddJob } from "@/app/AddJobContext";
@@ -42,93 +53,110 @@ export function TodayPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("today.title")}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="text-2xl font-bold tracking-tight text-text sm:text-3xl">{t("today.title")}</h1>
         {data ? (
-          <p className="tabular text-sm text-text-muted">
-            {formatDate(data.today, locale)} · {t("today.appliedCount", { count: data.appliedTotal })}
+          <p className="tabular inline-flex items-center gap-2 rounded-full border border-border bg-surface/85 px-3.5 py-1.5 text-xs font-medium text-text-muted">
+            <span>{formatDate(data.today, locale)}</span>
+            <span aria-hidden className="text-border">•</span>
+            <span className="font-semibold text-text">
+              {t("today.appliedCount", { count: data.appliedTotal })}
+            </span>
           </p>
         ) : null}
       </div>
 
-      {/* 1. ช่องเช็กก่อนยื่น: จุดเด่นของหน้า (DESIGN.md › A5, A12) */}
       <section
         aria-labelledby="dup-check-heading"
-        className="jj-surface-card rounded-frame border-2 border-primary/35 bg-surface p-5"
+        className="jj-glass-elevated relative overflow-hidden rounded-frame border border-primary/35 p-5 dark:border-[#2B4E8A] sm:p-6"
       >
-        <div className="mb-3 flex items-center gap-2">
-          <span className="flex size-8 items-center justify-center rounded-control bg-primary-soft text-primary">
-            <SearchCheck className="size-4" aria-hidden />
-          </span>
-          <h2 id="dup-check-heading" className="text-base font-semibold">
-            {t("duplicateCheck.title")}
-          </h2>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -top-20 -right-16 size-56 rounded-full bg-[#3B82F6]/12 blur-3xl dark:bg-[#1D63DC]/22"
+        />
+        <div className="relative space-y-4">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary-soft text-primary dark:border-[#2B4E8A] dark:bg-[#102347]">
+              <SearchCheck className="size-5" aria-hidden />
+            </span>
+            <div>
+              <h2 id="dup-check-heading" className="text-base font-bold tracking-tight text-text sm:text-lg">
+                {t("duplicateCheck.title")}
+              </h2>
+              <p className="text-xs text-text-muted">{t("login.feature1Body")}</p>
+            </div>
+          </div>
+          <DuplicateCheckPanel mode="standalone" onContinue={(payload) => openAddJob(payload)} />
         </div>
-        <DuplicateCheckPanel mode="standalone" onContinue={(payload) => openAddJob(payload)} />
       </section>
 
       {todayQuery.isPending ? (
         <div className="space-y-4" role="status" aria-label={t("common.loading")}>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             {SUMMARY_CARDS.map((s) => (
-              <div key={s.status} className="h-24 animate-pulse rounded-card border border-border bg-surface" />
+              <div key={s.status} className="h-24 animate-pulse rounded-card border border-border bg-surface/70" />
             ))}
           </div>
-          <div className="h-48 animate-pulse rounded-card border border-border bg-surface" />
+          <div className="h-56 animate-pulse rounded-card border border-border bg-surface/70" />
         </div>
       ) : todayQuery.isError ? (
-        <div role="alert" className="jj-surface-card rounded-card border border-border bg-surface p-5 text-center">
+        <div role="alert" className="jj-glass-card rounded-card border border-border p-6 text-center">
           <p className="text-sm text-text-muted">{t("common.errorGeneric")}</p>
           <Button variant="secondary" size="sm" className="mt-3" onClick={() => void todayQuery.refetch()}>
             {t("common.retry")}
           </Button>
         </div>
       ) : data && data.total === 0 ? (
-        <section className="jj-surface-card rounded-card border border-border bg-surface p-8 text-center">
-          <p className="text-text-muted">{t("applications.emptyTitle")}</p>
-          <Button className="mt-4" onClick={() => openAddJob()}>
+        <section className="jj-glass-card rounded-card border border-border p-10 text-center">
+          <p className="text-base font-medium text-text-muted">{t("applications.emptyTitle")}</p>
+          <Button className="mt-5" onClick={() => openAddJob()}>
             <Plus aria-hidden />
-            {t("common.addJob")}
+            {t("today.emptyAction")}
           </Button>
         </section>
       ) : data ? (
         <>
-          {/* 2. สรุปจำนวนแยกตามสถานะ กดไปหน้ารายการที่กรองไว้ได้ */}
           <section aria-label={t("today.chartTitle")} className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             {SUMMARY_CARDS.map(({ status: st, icon: Icon, badgeClass }) => (
               <Link
                 key={st}
                 to={`/app/applications?status=${st}`}
-                className="jj-surface-card group flex flex-col justify-between rounded-card border border-border bg-surface p-4 transition-colors hover:border-primary/50"
+                className="jj-glass-card group flex flex-col justify-between rounded-card border border-border p-4 transition-colors hover:border-primary/45"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium text-text-muted">{t(`status.${st}`)}</span>
-                  <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-control", badgeClass)}>
-                    <Icon className="size-3.5" aria-hidden />
+                  <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", badgeClass)}>
+                    <Icon className="size-4" aria-hidden />
                   </span>
                 </div>
-                <span className="tabular mt-3 text-2xl font-bold tracking-tight text-text">
+                <span className="tabular mt-3 text-2xl font-bold tracking-tight text-text sm:text-3xl">
                   {data.counts[st] ?? 0}
                 </span>
               </Link>
             ))}
           </section>
 
-          {/* 3–6. งานที่ต้องทำ / ใกล้ถึงกำหนด / ยังเงียบ มาก่อนสัดส่วนสถานะ (DESIGN.md › A2, A5) */}
-          <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-            <div className="space-y-6">
-              {/* 3. งานที่ต้องทำ */}
-              <section id="todo" aria-labelledby="todo-h" className="jj-surface-card rounded-card border border-border bg-surface p-5 space-y-4">
+          <div className="grid gap-6 lg:grid-cols-[1fr_21.5rem] lg:items-start">
+            <div className="space-y-5">
+              <section id="todo" aria-labelledby="todo-h" className="jj-glass-card space-y-4 rounded-card border border-border p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 id="todo-h" className="font-semibold">
-                    {t("today.todoTitle")}
-                  </h2>
-                  <Link to="/app/calendar" className="text-xs font-medium text-primary hover:underline">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary-soft text-primary dark:border-[#2B4E8A] dark:bg-[#102347]">
+                      <CheckSquare className="size-4" aria-hidden />
+                    </span>
+                    <h2 id="todo-h" className="text-base font-bold tracking-tight text-text">
+                      {t("today.todoTitle")}
+                    </h2>
+                  </div>
+                  <Link to="/app/calendar" className="text-xs font-semibold text-primary hover:underline">
                     {t("nav.calendar")}
                   </Link>
                 </div>
+
                 {!hasTodo ? (
-                  <p className="text-sm text-text-muted">{t("today.todoEmpty")}</p>
+                  <p className="rounded-control border border-dashed border-border px-4 py-5 text-center text-sm text-text-muted">
+                    {t("today.todoEmpty")}
+                  </p>
                 ) : (
                   <div className="space-y-4">
                     {data.upcomingInterviews.length > 0 ? (
@@ -137,20 +165,18 @@ export function TodayPage() {
                           <li key={iv.id}>
                             <Link
                               to={`/app/applications/${iv.applicationId}`}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-border bg-surface-raised px-3.5 py-2.5 text-sm transition-colors hover:border-primary/50"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-border bg-surface-raised/75 px-4 py-3 text-sm transition-colors hover:border-primary/45"
                             >
-                              <div className="min-w-0">
-                                <p className="flex items-center gap-2 font-medium">
-                                  <Video className="size-4 shrink-0 text-event-interview" aria-hidden />
-                                  <span className="text-event-interview">
-                                    {iv.isToday ? t("today.interviewToday") : t("today.interviewTomorrow")}
-                                  </span>
-                                  <span className="truncate">
-                                    · {iv.companyName} — {iv.position} ({iv.round})
-                                  </span>
-                                </p>
-                              </div>
-                              <span className="tabular text-xs text-text-muted">
+                              <p className="flex min-w-0 items-center gap-2 font-medium">
+                                <Video className="size-4 shrink-0 text-event-interview" aria-hidden />
+                                <span className="shrink-0 font-semibold text-event-interview">
+                                  {iv.isToday ? t("today.interviewToday") : t("today.interviewTomorrow")}
+                                </span>
+                                <span className="truncate text-text">
+                                  · {iv.companyName} — {iv.position} ({iv.round})
+                                </span>
+                              </p>
+                              <span className="tabular text-xs font-medium text-text-muted">
                                 {formatDateTime(iv.startsAt, locale)}
                               </span>
                             </Link>
@@ -165,16 +191,18 @@ export function TodayPage() {
                           <li key={fu.applicationId}>
                             <Link
                               to={`/app/applications/${fu.applicationId}`}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-border bg-surface-raised px-3.5 py-2.5 text-sm transition-colors hover:border-primary/50"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-border bg-surface-raised/75 px-4 py-3 text-sm transition-colors hover:border-primary/45"
                             >
                               <p className="flex min-w-0 items-center gap-2 font-medium">
                                 <CalendarClock className="size-4 shrink-0 text-event-follow-up" aria-hidden />
-                                <span className="text-event-follow-up">{t("today.followUpLabel")}</span>
-                                <span className="truncate">
+                                <span className="shrink-0 font-semibold text-event-follow-up">
+                                  {t("today.followUpLabel")}
+                                </span>
+                                <span className="truncate text-text">
                                   · {fu.companyName} — {fu.position}
                                 </span>
                               </p>
-                              <span className="tabular text-xs text-text-muted">
+                              <span className="tabular text-xs font-medium text-text-muted">
                                 {formatDate(fu.followUpDate, locale)}
                               </span>
                             </Link>
@@ -184,23 +212,23 @@ export function TodayPage() {
                     ) : null}
 
                     {data.pendingChecklist.length > 0 ? (
-                      <div className="space-y-2">
-                        <h3 className="text-xs font-medium text-text-muted">{t("today.checklistGroup")}</h3>
-                        <ul className="divide-y divide-border">
+                      <div className="space-y-2 pt-1">
+                        <h3 className="text-xs font-semibold text-text-muted">{t("today.checklistGroup")}</h3>
+                        <ul className="divide-y divide-border/70 rounded-control border border-border bg-surface-raised/45 px-3.5">
                           {data.pendingChecklist.map((item) => (
-                            <li key={item.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                            <li key={item.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                               <label className="flex min-h-7 flex-1 cursor-pointer items-center gap-2.5">
                                 <input
                                   type="checkbox"
                                   checked={item.isDone}
                                   onChange={() => patchChecklist.mutate({ id: item.id, isDone: !item.isDone })}
-                                  className="size-4 accent-[var(--jj-primary)]"
+                                  className="size-4 accent-[#1D63DC]"
                                 />
-                                <span>{item.label}</span>
+                                <span className="text-text">{item.label}</span>
                               </label>
                               <Link
                                 to={`/app/applications/${item.applicationId}`}
-                                className="shrink-0 text-xs text-text-muted hover:text-primary hover:underline"
+                                className="shrink-0 text-xs font-medium text-text-muted hover:text-primary hover:underline"
                               >
                                 {item.companyName}
                               </Link>
@@ -213,26 +241,29 @@ export function TodayPage() {
                 )}
               </section>
 
-              {/* 4. ใกล้ถึงกำหนด (วันปิดรับของ interested ภายใน 7 วัน) */}
-              <section aria-labelledby="deadlines-h" className="jj-surface-card rounded-card border border-border bg-surface p-5 space-y-3">
-                <h2 id="deadlines-h" className="font-semibold">
-                  {t("today.deadlinesTitle")}
-                </h2>
+              <section aria-labelledby="deadlines-h" className="jj-glass-card space-y-3 rounded-card border border-border p-5 sm:p-6">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-status-closed-bg text-status-closed-fg">
+                    <Clock className="size-4" aria-hidden />
+                  </span>
+                  <h2 id="deadlines-h" className="text-base font-bold tracking-tight text-text">
+                    {t("today.deadlinesTitle")}
+                  </h2>
+                </div>
                 {data.upcomingDeadlines.length === 0 ? (
                   <p className="text-sm text-text-muted">{t("today.deadlinesEmpty")}</p>
                 ) : (
-                  <ul className="divide-y divide-border">
+                  <ul className="divide-y divide-border/70">
                     {data.upcomingDeadlines.map((dl) => (
-                      <li key={dl.applicationId} className="py-2.5">
+                      <li key={dl.applicationId} className="py-2.5 first:pt-1 last:pb-0">
                         <Link
                           to={`/app/applications/${dl.applicationId}`}
-                          className="flex flex-wrap items-center justify-between gap-2 text-sm hover:text-primary"
+                          className="flex flex-wrap items-center justify-between gap-2 text-sm transition-colors hover:text-primary"
                         >
-                          <span className="flex items-center gap-2 font-medium">
-                            <Clock className="size-4 text-event-deadline" aria-hidden />
+                          <span className="font-medium text-text">
                             {dl.companyName} — {dl.position}
                           </span>
-                          <span className="tabular text-xs font-medium text-event-deadline">
+                          <span className="tabular rounded-full bg-status-closed-bg px-2.5 py-0.5 text-xs font-semibold text-status-closed-fg">
                             {formatDate(dl.deadlineDate, locale)}
                           </span>
                         </Link>
@@ -242,28 +273,32 @@ export function TodayPage() {
                 )}
               </section>
 
-              {/* 5. ยังเงียบ (waiting ที่เลย follow_up_date) */}
-              <section aria-labelledby="silent-h" className="jj-surface-card rounded-card border border-border bg-surface p-5 space-y-3">
+              <section aria-labelledby="silent-h" className="jj-glass-card space-y-3 rounded-card border border-border p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 id="silent-h" className="font-semibold">
-                    {t("today.silentTitle")}
-                  </h2>
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-status-offer-bg text-status-offer-fg">
+                      <AlertCircle className="size-4" aria-hidden />
+                    </span>
+                    <h2 id="silent-h" className="text-base font-bold tracking-tight text-text">
+                      {t("today.silentTitle")}
+                    </h2>
+                  </div>
                   <span className="text-xs text-text-muted">{t("today.silentHint")}</span>
                 </div>
                 {data.silentApplications.length === 0 ? (
                   <p className="text-sm text-text-muted">{t("today.silentEmpty")}</p>
                 ) : (
-                  <ul className="divide-y divide-border">
+                  <ul className="divide-y divide-border/70">
                     {data.silentApplications.map((s) => (
-                      <li key={s.applicationId} className="py-2.5">
+                      <li key={s.applicationId} className="py-2.5 first:pt-1 last:pb-0">
                         <Link
                           to={`/app/applications/${s.applicationId}`}
-                          className="flex flex-wrap items-center justify-between gap-2 text-sm hover:text-primary"
+                          className="flex flex-wrap items-center justify-between gap-2 text-sm transition-colors hover:text-primary"
                         >
-                          <span className="font-medium">
+                          <span className="font-medium text-text">
                             {s.companyName} — {s.position}
                           </span>
-                          <span className="tabular text-xs text-text-muted">
+                          <span className="tabular text-xs font-medium text-text-muted">
                             {t("today.silentSince", { date: formatDate(s.followUpDate, locale) })}
                           </span>
                         </Link>
@@ -274,45 +309,45 @@ export function TodayPage() {
               </section>
             </div>
 
-            {/* 6. สัดส่วนสถานะ (donut + legend) อยู่ด้านขวาบน desktop และล่างสุดบนมือถือ */}
-            <aside aria-labelledby="chart-h" className="jj-surface-card self-start rounded-card border border-border bg-surface p-5">
-              <h2 id="chart-h" className="mb-4 font-semibold">
-                {t("today.chartTitle")}
-              </h2>
-              <StatusDonutChart counts={data.counts} total={data.total} />
-            </aside>
-          </div>
+            <div className="space-y-5 lg:sticky lg:top-22">
+              <aside aria-labelledby="chart-h" className="jj-glass-card rounded-card border border-border p-5 sm:p-6">
+                <h2 id="chart-h" className="mb-4 text-base font-bold tracking-tight text-text">
+                  {t("today.chartTitle")}
+                </h2>
+                <StatusDonutChart counts={data.counts} total={data.total} />
+              </aside>
 
-          {/* 7. ใบสมัครล่าสุด 5 รายการ */}
-          <section aria-labelledby="recent-h" className="jj-surface-card rounded-card border border-border bg-surface p-5 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 id="recent-h" className="font-semibold">
-                {t("today.recentTitle")}
-              </h2>
-              <Link to="/app/applications" className="text-sm font-medium text-primary hover:underline">
-                {t("today.viewAll")}
-              </Link>
-            </div>
-            <ul className="divide-y divide-border">
-              {data.recentApplications.map((app) => (
-                <li key={app.id} className="py-3 first:pt-1 last:pb-1">
-                  <Link
-                    to={`/app/applications/${app.id}`}
-                    className="flex flex-wrap items-center justify-between gap-2 text-sm hover:text-primary"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-text">{app.companyName}</p>
-                      <p className="truncate text-xs text-text-muted">{app.position}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <StatusBadge status={app.status} />
-                      {app.isSilent ? <SilentBadge /> : null}
-                    </div>
+              <section aria-labelledby="recent-h" className="jj-glass-card space-y-3 rounded-card border border-border p-5 sm:p-6">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 id="recent-h" className="text-base font-bold tracking-tight text-text">
+                    {t("today.recentTitle")}
+                  </h2>
+                  <Link to="/app/applications" className="text-xs font-semibold text-primary hover:underline">
+                    {t("today.viewAll")}
                   </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
+                </div>
+                <ul className="divide-y divide-border/70">
+                  {data.recentApplications.map((app) => (
+                    <li key={app.id} className="py-3 first:pt-1 last:pb-0">
+                      <Link
+                        to={`/app/applications/${app.id}`}
+                        className="flex items-start justify-between gap-2.5 text-sm transition-colors hover:text-primary"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-text">{app.companyName}</p>
+                          <p className="truncate text-xs text-text-muted">{app.position}</p>
+                        </div>
+                        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                          <StatusBadge status={app.status} />
+                          {app.isSilent ? <SilentBadge /> : null}
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+          </div>
         </>
       ) : null}
     </div>

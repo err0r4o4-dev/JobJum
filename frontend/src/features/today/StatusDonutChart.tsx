@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { APPLICATION_STATUSES, type ApplicationStatus } from "@/shared/lib/status";
 
-// สีของแต่ละกลุ่มสถานะใช้ตัวแปร CSS token เดียวกับ StatusBadge (DESIGN.md › A12)
 const STATUS_STROKE: Record<ApplicationStatus, string> = {
   interested: "var(--jj-status-interested-fg)",
   waiting: "var(--jj-status-waiting-fg)",
@@ -36,7 +35,7 @@ export function StatusDonutChart({
 
   return (
     <div className="space-y-5">
-      <div className="flex justify-center">
+      <div className="flex justify-center py-1">
         <svg
           viewBox="0 0 144 144"
           className="size-40"
@@ -49,7 +48,7 @@ export function StatusDonutChart({
             r={radius}
             fill="none"
             stroke="var(--jj-surface-raised)"
-            strokeWidth="19"
+            strokeWidth="18"
           />
           {segments.map((seg, idx) => {
             const prevSum = segments.slice(0, idx).reduce((acc, s) => acc + s.count, 0);
@@ -63,7 +62,7 @@ export function StatusDonutChart({
                 r={radius}
                 fill="none"
                 stroke={STATUS_STROKE[seg.status]}
-                strokeWidth="19"
+                strokeWidth="18"
                 strokeDasharray={`${dash} ${circumference - dash}`}
                 strokeDashoffset={offset}
                 transform="rotate(-90 72 72)"
@@ -89,20 +88,23 @@ export function StatusDonutChart({
         </svg>
       </div>
 
-      <ul className="space-y-2.5 text-sm">
+      <ul className="space-y-2 text-sm">
         {segments.map((seg) => {
           const pct = Math.round((seg.count / total) * 100);
           return (
-            <li key={seg.status} className="flex items-center justify-between gap-2">
+            <li
+              key={seg.status}
+              className="flex items-center justify-between gap-2 rounded-lg px-2 py-1"
+            >
               <span className="flex min-w-0 items-center gap-2.5">
                 <span
                   className="size-2.5 shrink-0 rounded-full"
                   style={{ backgroundColor: STATUS_STROKE[seg.status] }}
                   aria-hidden
                 />
-                <span className="truncate text-text">{t(`status.${seg.status}`)}</span>
+                <span className="truncate font-medium text-text">{t(`status.${seg.status}`)}</span>
               </span>
-              <span className="tabular shrink-0 text-xs font-medium text-text-muted">
+              <span className="tabular shrink-0 rounded-full bg-surface-raised px-2 py-0.5 text-xs font-semibold text-text-muted">
                 {seg.count} ({pct}%)
               </span>
             </li>

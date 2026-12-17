@@ -268,6 +268,7 @@ export const en: Messages = {
     chartEmpty: "No data yet",
     recentTitle: "Recent applications",
     viewAll: "View all",
+    emptyAction: "Add first application",
   },
   calendar: {
     title: "Calendar",

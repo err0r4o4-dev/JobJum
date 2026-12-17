@@ -15,7 +15,7 @@ export function ThemePillToggle({ className }: { className?: string }) {
       onClick={toggle}
       aria-label={isDark ? t("header.switchToLight") : t("header.switchToDark")}
       className={cn(
-        "relative inline-flex h-9 items-center gap-1 rounded-full border border-border bg-surface-raised p-1 text-text-muted transition-colors hover:border-primary/40",
+        "relative inline-flex h-9 items-center gap-1 rounded-full border border-border bg-surface-raised/90 p-1 text-text-muted transition-colors hover:border-primary/40 dark:border-[#24385D] dark:bg-[#0D1A33]",
         className,
       )}
     >
@@ -32,7 +32,7 @@ export function ThemePillToggle({ className }: { className?: string }) {
         aria-hidden
         className={cn(
           "flex size-7 items-center justify-center rounded-full transition-colors",
-          isDark ? "bg-primary text-primary-foreground shadow-xs" : "text-text-muted",
+          isDark ? "bg-gradient-to-r from-cta-from to-cta-to text-cta-foreground shadow-xs" : "text-text-muted",
         )}
       >
         <Moon className="size-3.5" />

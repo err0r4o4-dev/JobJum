@@ -21,10 +21,10 @@ export function DialogContent({
   const { t } = useTranslation();
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-40 bg-black/50 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+      <D.Overlay className="fixed inset-0 z-40 bg-[#030917]/60 backdrop-blur-xs data-[state=open]:animate-in data-[state=open]:fade-in-0" />
       <D.Content
         className={cn(
-          "fixed z-50 flex max-h-[92dvh] w-full flex-col overflow-y-auto border border-border bg-surface p-5 text-text shadow-xl outline-none",
+          "jj-glass-elevated fixed z-50 flex max-h-[92dvh] w-full flex-col overflow-y-auto border border-border p-6 text-text outline-none sm:p-7",
           "inset-x-0 bottom-0 rounded-t-frame",
           "sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-frame",
           "data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom-4 sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=open]:zoom-in-95",
@@ -33,14 +33,14 @@ export function DialogContent({
         {...(description ? {} : { "aria-describedby": undefined })}
         {...props}
       >
-        <div className="mb-4 flex items-start justify-between gap-4">
+        <div className="mb-5 flex items-start justify-between gap-4 border-b border-border/70 pb-4">
           <div>
-            <D.Title className="text-lg font-semibold">{title}</D.Title>
+            <D.Title className="text-lg font-bold tracking-tight text-text">{title}</D.Title>
             {description ? <D.Description className="mt-1 text-sm text-text-muted">{description}</D.Description> : null}
           </div>
           {hideClose ? null : (
             <D.Close
-              className="-m-1 inline-flex size-9 shrink-0 items-center justify-center rounded-control text-text-muted hover:bg-surface-raised"
+              className="-m-1 inline-flex size-9 shrink-0 items-center justify-center rounded-control text-text-muted transition-colors hover:bg-surface-raised hover:text-text"
               aria-label={t("common.close")}
             >
               <X className="size-5" aria-hidden />

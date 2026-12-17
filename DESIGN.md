@@ -318,7 +318,7 @@ flowchart TD
 - responsive ทั้ง desktop และมือถือ
 - ใช้ภาพอ้างอิงเป็นทิศทางเท่านั้น ส่วนชื่อแบรนด์ใช้ JobJum และชื่อสถานะใช้ตาม [A6](#a6-สถานะใบสมัคร-ข้อเสนอ)
 - ออกแบบเอง ห้ามลอกหน้าตาของเว็บอื่น
-- จุดเด่นมีจุดเดียวคือช่องเช็กก่อนยื่น ส่วนอื่นเรียบ ไม่ใช้ gradient ตกแต่ง **[ข้อเสนอ]**
+- จุดเด่นหลักบนหน้าแรกหลังล็อกอินคือช่องเช็กก่อนยื่น ใช้เอฟเฟกต์ glass-card และ gradient แบบสมดุล (พื้นหลัง gradient นุ่ม 2 ระดับ และ gradient `#1D63DC → #1472C4` เฉพาะ CTA หลัก) เพื่อให้อ่านสบายตาสำหรับการใช้งานประจำวัน **[ข้อเสนอ]**
 
 #### Theme
 
@@ -331,13 +331,15 @@ flowchart TD
 
 | Token | Dark | Light |
 | --- | --- | --- |
-| `bg` | `#0B1220` | `#F5F7FB` |
-| `surface` | `#121B2E` | `#FFFFFF` |
-| `surface-raised` | `#1A2540` | `#F0F3F9` |
-| `border` | `#24304A` | `#E2E7F0` |
-| `text` | `#E7ECF5` | `#0F172A` |
-| `text-muted` | `#94A1B8` | `#5A6A82` |
-| `primary` | `#3B82F6` | `#1F66E5` |
+| `bg` | `#050D1E` | `#F3F6FD` |
+| `surface` | `#0C172D` | `#FFFFFF` |
+| `surface-raised` | `#11203E` | `#ECF2FC` |
+| `input-bg` | `#0D1A33` | `#F5F8FE` |
+| `border` | `#203357` | `#DCE5F4` |
+| `text` | `#EDF3FF` | `#0F172A` |
+| `text-muted` | `#8EA4C8` | `#475569` |
+| `primary` | `#5BA0FF` | `#1D63DC` |
+| `cta-from` / `cta-to` | `#1D63DC` / `#1472C4` | `#1D63DC` / `#1472C4` |
 
 | สถานะ | สี |
 | --- | --- |
@@ -347,7 +349,7 @@ flowchart TD
 | `offer`, `accepted` | เหลืองอำพัน |
 | `rejected`, `declined`, `withdrawn` | แดงหรือเทาเข้ม |
 
-- ทุกคู่สีต้องตรวจ contrast ระดับ AA ใน Phase 2 ค่าในตารางยังไม่ได้ตรวจ
+- ทุกคู่สีต้องผ่านการตรวจ contrast ระดับ WCAG 2.2 AA ด้วยชุดทดสอบอัตโนมัติใน `frontend/src/shared/theme/contrast.test.ts`
 - ป้ายสถานะมีข้อความเสมอ ([A2](#a2-หลักการออกแบบ) ข้อ 5)
 
 #### Typography

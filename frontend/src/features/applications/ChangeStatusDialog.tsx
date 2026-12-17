@@ -54,20 +54,20 @@ function ChangeStatusDialogInner({
         <div className="space-y-4">
           {recommended.length > 0 ? (
             <fieldset className="space-y-2">
-              <legend className="text-xs font-medium text-text-muted">{t("applications.recommendedStatus")}</legend>
+              <legend className="text-xs font-semibold text-text-muted">{t("applications.recommendedStatus")}</legend>
               <div className="grid gap-2">
                 {recommended.map((st) => (
                   <label
                     key={st}
-                    className="flex min-h-11 cursor-pointer items-center justify-between rounded-control border border-input-border px-3 has-[:checked]:border-primary has-[:checked]:bg-primary-soft"
+                    className="flex min-h-12 cursor-pointer items-center justify-between rounded-control border border-border bg-input-bg px-3.5 transition-all hover:border-primary/40 has-[:checked]:border-primary has-[:checked]:bg-primary-soft/80"
                   >
-                    <span className="flex items-center gap-2">
+                    <span className="flex items-center gap-2.5">
                       <input
                         type="radio"
                         name="next-status"
                         checked={selected === st}
                         onChange={() => setSelected(st)}
-                        className="accent-[var(--jj-primary)]"
+                        className="accent-[#1D63DC]"
                       />
                       <StatusBadge status={st} />
                     </span>
@@ -78,19 +78,19 @@ function ChangeStatusDialogInner({
           ) : null}
 
           <fieldset className="space-y-2">
-            <legend className="text-xs font-medium text-text-muted">{t("applications.otherStatus")}</legend>
+            <legend className="text-xs font-semibold text-text-muted">{t("applications.otherStatus")}</legend>
             <div className="grid grid-cols-2 gap-2">
               {others.map((st) => (
                 <label
                   key={st}
-                  className="flex min-h-10 cursor-pointer items-center gap-2 rounded-control border border-input-border px-2.5 has-[:checked]:border-primary has-[:checked]:bg-primary-soft"
+                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-border bg-input-bg px-3 transition-all hover:border-primary/40 has-[:checked]:border-primary has-[:checked]:bg-primary-soft/80"
                 >
                   <input
                     type="radio"
                     name="next-status"
                     checked={selected === st}
                     onChange={() => setSelected(st)}
-                    className="accent-[var(--jj-primary)]"
+                    className="accent-[#1D63DC]"
                   />
                   <StatusBadge status={st} />
                 </label>

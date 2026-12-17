@@ -203,18 +203,18 @@ function AddApplicationDialogInner({
                     ))}
                   </Select>
                 </Field>
-                <fieldset className="space-y-1">
+                <fieldset className="space-y-1.5">
                   <legend className="text-sm font-medium text-text">{t("applications.fieldInitialStatus")}</legend>
                   <div className="flex gap-2">
                     {(["waiting", "interested"] as const).map((st) => (
                       <label
                         key={st}
-                        className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-control border border-input-border px-2 text-sm transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:font-medium"
+                        className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-control border border-border bg-input-bg px-2.5 text-sm transition-all hover:border-primary/40 has-[:checked]:border-primary has-[:checked]:bg-primary-soft/80 has-[:checked]:font-semibold"
                       >
                         <input
                           type="radio"
                           value={st}
-                          className="accent-[var(--jj-primary)]"
+                          className="accent-[#1D63DC]"
                           {...form.register("status")}
                         />
                         <span

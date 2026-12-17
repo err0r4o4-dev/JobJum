@@ -267,6 +267,7 @@ export const th = {
     chartEmpty: "ยังไม่มีข้อมูล",
     recentTitle: "ใบสมัครล่าสุด",
     viewAll: "ดูทั้งหมด",
+    emptyAction: "บันทึกใบสมัครแรก",
   },
   calendar: {
     title: "ปฏิทิน",

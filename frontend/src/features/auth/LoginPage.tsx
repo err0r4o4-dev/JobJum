@@ -20,7 +20,7 @@ import type { z } from "zod";
 import loginHeroImg from "@/assets/login-hero-unified.png";
 import { applyLocale } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
-import { BrandMark } from "@/shared/ui/BrandMark";
+import { BrandMark, BrandWordmark } from "@/shared/ui/BrandMark";
 import { Button } from "@/shared/ui/button";
 import { ThemePillToggle } from "@/shared/ui/ThemePillToggle";
 import { GoogleMark } from "./GoogleMark";
@@ -204,16 +204,8 @@ export function LoginPage() {
       />
 
       <header className="relative z-10 mx-auto flex w-full max-w-[1260px] items-center justify-between px-4 py-4 sm:px-8 sm:py-5">
-        <Link
-          to="/"
-          aria-label={t("app.name")}
-          className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight"
-        >
-          <BrandMark className="size-8" />
-          <span aria-hidden className="uppercase tracking-wide">
-            <span className="text-text">JOB</span>
-            <span className="text-primary">JUM</span>
-          </span>
+        <Link to="/" aria-label={t("app.name")}>
+          <BrandWordmark />
         </Link>
 
         <div className="flex items-center gap-2">

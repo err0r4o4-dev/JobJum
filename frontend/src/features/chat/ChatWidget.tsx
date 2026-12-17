@@ -1,5 +1,6 @@
 import { Check, ExternalLink, MessageSquare, RotateCcw, Send, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ApiError } from "@/shared/api/client";
@@ -187,20 +188,20 @@ export function ChatWidget() {
     if (!source) return null;
     if (source === "user_data") {
       return (
-        <span className="inline-flex items-center rounded-full bg-status-waiting-bg px-2 py-0.5 text-[11px] font-medium text-status-waiting-fg">
+        <span className="inline-flex items-center rounded-full bg-status-waiting-bg px-2.5 py-0.5 text-[11px] font-medium text-status-waiting-fg">
           {t("chat.sourceUserData")}
         </span>
       );
     }
     if (source === "mixed") {
       return (
-        <span className="inline-flex items-center rounded-full bg-status-interview-bg px-2 py-0.5 text-[11px] font-medium text-status-interview-fg">
+        <span className="inline-flex items-center rounded-full bg-status-interview-bg px-2.5 py-0.5 text-[11px] font-medium text-status-interview-fg">
           {t("chat.sourceMixed")}
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center rounded-full bg-status-interested-bg px-2 py-0.5 text-[11px] font-medium text-status-interested-fg">
+      <span className="inline-flex items-center rounded-full bg-status-interested-bg px-2.5 py-0.5 text-[11px] font-medium text-status-interested-fg">
         {t("chat.sourceGeneralAdvice")}
       </span>
     );
@@ -220,40 +221,43 @@ export function ChatWidget() {
           type="button"
           variant="secondary"
           size="lg"
-          className="shadow-lg"
+          className="jj-glass-elevated rounded-full border-primary/25 px-5 dark:border-[#2B4E8A]"
           onClick={() => setOpen(true)}
           aria-label={t("chat.openButton")}
         >
-          <MessageSquare aria-hidden />
+          <MessageSquare className="text-primary" aria-hidden />
           <span>{t("chat.openButton")}</span>
         </Button>
       ) : null}
 
-      {open ? (
-        <section
-          role="dialog"
-          aria-modal="false"
-          aria-label={t("chat.title")}
-          className={cn(
-            "fixed inset-0 z-50 flex flex-col bg-surface text-text",
-            "sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[min(640px,calc(100dvh-5rem))] sm:w-[400px] sm:rounded-frame sm:border sm:border-border sm:shadow-2xl",
-          )}
-        >
-          <header className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <Sparkles className="size-4 shrink-0 text-primary" aria-hidden />
-                <h2 className="truncate text-sm font-semibold">{t("chat.title")}</h2>
-              </div>
-              {usage ? (
-                <p className="mt-0.5 text-xs text-text-muted tabular">
-                  {usage.dailyLimit !== null && usage.remaining !== null
-                    ? t("chat.remainingQuota", { remaining: usage.remaining, limit: usage.dailyLimit })
-                    : t("chat.usedTodayUnlimited", { used: usage.usedToday })}
-                </p>
-              ) : (
-                <p className="mt-0.5 text-xs text-text-muted">{t("chat.subtitle")}</p>
+      {open
+        ? createPortal(
+            <section
+              role="dialog"
+              aria-modal="false"
+              aria-label={t("chat.title")}
+              className={cn(
+                "jj-glass-elevated fixed inset-0 z-50 flex flex-col overflow-hidden text-text",
+                "sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[min(640px,calc(100dvh-5rem))] sm:w-[400px] sm:rounded-frame sm:border sm:border-border",
               )}
+            >
+          <header className="flex items-start justify-between gap-3 border-b border-border bg-primary-soft/45 px-4 py-3.5 dark:bg-[#102347]/60">
+            <div className="min-w-0 flex items-center gap-2.5">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cta-from to-cta-to text-cta-foreground shadow-xs">
+                <Sparkles className="size-4" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <h2 className="truncate text-sm font-bold tracking-tight text-text">{t("chat.title")}</h2>
+                {usage ? (
+                  <p className="tabular mt-0.5 text-xs text-text-muted">
+                    {usage.dailyLimit !== null && usage.remaining !== null
+                      ? t("chat.remainingQuota", { remaining: usage.remaining, limit: usage.dailyLimit })
+                      : t("chat.usedTodayUnlimited", { used: usage.usedToday })}
+                  </p>
+                ) : (
+                  <p className="mt-0.5 text-xs text-text-muted">{t("chat.subtitle")}</p>
+                )}
+              </div>
             </div>
             <div className="flex shrink-0 items-center gap-1">
               {messages.length > 0 ? (
@@ -261,7 +265,7 @@ export function ChatWidget() {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-8"
+                  className="size-8 rounded-full"
                   onClick={handleClear}
                   aria-label={t("chat.clear")}
                   title={t("chat.clear")}
@@ -273,7 +277,7 @@ export function ChatWidget() {
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="size-8"
+                className="size-8 rounded-full"
                 onClick={() => setOpen(false)}
                 aria-label={t("chat.close")}
               >
@@ -284,8 +288,8 @@ export function ChatWidget() {
 
           {!consented ? (
             <div className="flex flex-1 flex-col justify-between p-5">
-              <div className="space-y-3 rounded-card border border-border bg-surface-raised p-4">
-                <h3 className="text-sm font-semibold text-text">{t("chat.consentTitle")}</h3>
+              <div className="space-y-3 rounded-card border border-border bg-surface-raised/80 p-4">
+                <h3 className="text-sm font-bold text-text">{t("chat.consentTitle")}</h3>
                 <p className="text-sm leading-relaxed text-text-muted">{t("chat.consentBody")}</p>
               </div>
               <Button type="button" className="w-full" onClick={handleAcceptConsent}>
@@ -294,16 +298,16 @@ export function ChatWidget() {
             </div>
           ) : (
             <>
-              <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+              <div ref={listRef} className="flex-1 space-y-3.5 overflow-y-auto px-4 py-4">
                 {!isConfigured ? (
-                  <div className="rounded-card border border-border bg-surface-raised p-3 text-xs text-text-muted">
+                  <div className="rounded-card border border-border bg-surface-raised/80 p-3 text-xs text-text-muted">
                     {t("chat.notConfigured")}
                   </div>
                 ) : null}
 
                 {messages.length === 0 ? (
                   <div className="space-y-2.5">
-                    <p className="text-xs font-medium text-text-muted">{t("chat.suggestedLabel")}</p>
+                    <p className="text-xs font-semibold text-text-muted">{t("chat.suggestedLabel")}</p>
                     <div className="flex flex-col gap-2">
                       {suggestedQuestions.map((q) => (
                         <button
@@ -311,7 +315,7 @@ export function ChatWidget() {
                           type="button"
                           disabled={!isConfigured || limitReached || sendMutation.isPending}
                           onClick={() => submitMessage(q)}
-                          className="rounded-card border border-border bg-surface-raised px-3 py-2 text-left text-sm text-text transition-colors hover:border-primary/40 hover:bg-primary-soft/40 disabled:opacity-50"
+                          className="rounded-card border border-border bg-surface-raised/70 px-3.5 py-2.5 text-left text-sm text-text transition-all hover:border-primary/45 hover:bg-primary-soft/50 disabled:opacity-50"
                         >
                           {q}
                         </button>
@@ -329,10 +333,10 @@ export function ChatWidget() {
                       className={cn(
                         "max-w-[88%] rounded-card px-3.5 py-2.5 text-sm whitespace-pre-wrap break-words",
                         msg.role === "user"
-                          ? "bg-primary text-primary-foreground"
+                          ? "bg-gradient-to-r from-cta-from to-cta-to text-cta-foreground shadow-xs"
                           : msg.isError
                             ? "border border-danger/30 bg-status-closed-bg text-status-closed-fg"
-                            : "border border-border bg-surface-raised text-text",
+                            : "border border-border bg-surface-raised/85 text-text",
                       )}
                     >
                       {msg.content}
@@ -344,15 +348,15 @@ export function ChatWidget() {
 
                     {msg.links && msg.links.length > 0 ? (
                       <div className="w-full max-w-[92%] space-y-1.5 pt-0.5">
-                        <p className="text-[11px] font-medium text-text-muted">{t("chat.linksLabel")}</p>
-                        <ul className="space-y-1">
+                        <p className="text-[11px] font-semibold text-text-muted">{t("chat.linksLabel")}</p>
+                        <ul className="space-y-1.5">
                           {msg.links.map((lnk) => (
                             <li key={lnk.applicationId}>
                               <Link
                                 to={lnk.url}
-                                className="flex items-center justify-between gap-2 rounded-control border border-border bg-surface px-2.5 py-1.5 text-xs transition-colors hover:border-primary/40 hover:bg-surface-raised"
+                                className="flex items-center justify-between gap-2 rounded-control border border-border bg-surface/90 px-3 py-2 text-xs transition-all hover:border-primary/45 hover:bg-surface-raised"
                               >
-                                <span className="min-w-0 truncate font-medium text-text">
+                                <span className="min-w-0 truncate font-semibold text-text">
                                   {lnk.companyName} — {lnk.position}
                                 </span>
                                 <span className="flex shrink-0 items-center gap-1.5">
@@ -373,16 +377,16 @@ export function ChatWidget() {
                           return (
                             <div
                               key={prop.id}
-                              className="space-y-2 rounded-card border border-primary/30 bg-surface p-3 text-xs shadow-xs"
+                              className="space-y-2 rounded-card border border-primary/40 bg-surface-raised/85 p-3.5 text-xs shadow-xs dark:border-[#2B4E8A]"
                             >
-                              <p className="font-semibold text-primary">{t("chat.proposalTitle")}</p>
-                              <p className="font-medium text-text">
+                              <p className="font-bold text-primary">{t("chat.proposalTitle")}</p>
+                              <p className="font-semibold text-text">
                                 {prop.companyName} — {prop.position}
                               </p>
                               <p className="text-text-muted">{prop.summary}</p>
 
                               {state === "saved" ? (
-                                <p className="inline-flex items-center gap-1 font-medium text-status-interview-fg">
+                                <p className="inline-flex items-center gap-1 font-semibold text-status-interview-fg">
                                   <Check className="size-3.5" aria-hidden />
                                   {t("chat.proposalSaved")}
                                 </p>
@@ -393,7 +397,7 @@ export function ChatWidget() {
                                   {state === "error" ? (
                                     <p className="text-danger">{t("chat.proposalError")}</p>
                                   ) : null}
-                                  <div className="flex items-center gap-2">
+                                  <div className="flex items-center gap-2 pt-0.5">
                                     <Button
                                       type="button"
                                       size="sm"
@@ -424,14 +428,14 @@ export function ChatWidget() {
 
                 {sendMutation.isPending ? (
                   <div className="flex items-start">
-                    <div className="rounded-card border border-border bg-surface-raised px-3.5 py-2 text-xs text-text-muted">
+                    <div className="rounded-card border border-border bg-surface-raised/85 px-3.5 py-2 text-xs text-text-muted">
                       {t("chat.sending")}
                     </div>
                   </div>
                 ) : null}
               </div>
 
-              <form onSubmit={handleFormSubmit} className="border-t border-border p-3">
+              <form onSubmit={handleFormSubmit} className="border-t border-border bg-surface/65 p-3">
                 {limitReached ? (
                   <p className="mb-2 text-xs text-danger">{t("chat.limitReached")}</p>
                 ) : null}
@@ -445,7 +449,7 @@ export function ChatWidget() {
                     disabled={!isConfigured || limitReached || sendMutation.isPending}
                     placeholder={t("chat.inputPlaceholder")}
                     aria-label={t("chat.inputPlaceholder")}
-                    className="max-h-28 min-h-10 flex-1 resize-none rounded-control border border-input-border bg-surface px-3 py-2 text-sm text-text placeholder:text-text-muted focus-visible:border-primary disabled:opacity-60"
+                    className="max-h-28 min-h-10 flex-1 resize-none rounded-control border border-input-border bg-input-bg px-3.5 py-2 text-sm text-text placeholder:text-text-muted transition-colors focus-visible:border-primary disabled:opacity-60"
                   />
                   <Button
                     type="submit"
@@ -459,8 +463,10 @@ export function ChatWidget() {
               </form>
             </>
           )}
-        </section>
-      ) : null}
+            </section>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

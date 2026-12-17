@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Info, Search } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Info, Search } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -65,7 +65,6 @@ export function DuplicateCheckPanel({
       { companyId, alias: typedName },
       {
         onSuccess: () => {
-          // เช็กซ้ำอีกครั้งเพื่อแสดงรายการเดิมของบริษัทนี้
           check.mutate({ query: query.trim(), companyName: existingName });
         },
       },
@@ -79,24 +78,28 @@ export function DuplicateCheckPanel({
           e.preventDefault();
           runCheck();
         }}
-        className="flex flex-col gap-2 sm:flex-row"
+        className="flex flex-col gap-2.5 sm:flex-row"
       >
         <label htmlFor={`dup-query-${mode}`} className="sr-only">
           {t("duplicateCheck.placeholder")}
         </label>
         <div className="relative flex-1">
-          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-muted" />
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-text-muted"
+          />
           <Input
             id={`dup-query-${mode}`}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("duplicateCheck.placeholder")}
-            className="pl-9"
+            className="pl-10"
             autoComplete="off"
           />
         </div>
-        <Button type="submit" disabled={!query.trim() || check.isPending}>
-          {check.isPending ? t("duplicateCheck.checking") : t("duplicateCheck.checkButton")}
+        <Button type="submit" className="h-11 px-5" disabled={!query.trim() || check.isPending}>
+          <span>{check.isPending ? t("duplicateCheck.checking") : t("duplicateCheck.checkButton")}</span>
+          <ArrowRight className="size-4" aria-hidden />
         </Button>
       </form>
 
@@ -106,10 +109,13 @@ export function DuplicateCheckPanel({
         ) : null}
 
         {check.isError ? (
-          <div role="alert" className="rounded-card border border-danger/40 bg-status-closed-bg p-3 text-sm text-status-closed-fg">
-            <p>{t("duplicateCheck.error")}</p>
+          <div
+            role="alert"
+            className="rounded-control border border-danger/40 bg-status-closed-bg p-3.5 text-sm text-status-closed-fg"
+          >
+            <p className="font-medium">{t("duplicateCheck.error")}</p>
             {mode === "wizard" ? (
-              <Button variant="secondary" size="sm" className="mt-2" onClick={() => onContinue(buildPayload())}>
+              <Button variant="secondary" size="sm" className="mt-2.5" onClick={() => onContinue(buildPayload())}>
                 {t("duplicateCheck.continueSaving")}
               </Button>
             ) : null}
@@ -117,15 +123,15 @@ export function DuplicateCheckPanel({
         ) : null}
 
         {result ? (
-          <div className="rounded-card border border-border bg-surface-raised p-4 text-sm">
+          <div className="rounded-control border border-border bg-surface-raised/80 p-4 text-sm">
             {result.outcome === "not_found" || dismissedSimilar ? (
               <div className="space-y-3">
-                <div className="flex items-start gap-2">
+                <div className="flex items-start gap-2.5">
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-status-interview-fg" aria-hidden />
-                  <p className="font-medium">{t("duplicateCheck.notFound")}</p>
+                  <p className="font-medium text-text">{t("duplicateCheck.notFound")}</p>
                 </div>
                 {result.input.sharedDomain && !extraCompany.trim() ? (
-                  <div className="space-y-2 border-t border-border pt-3">
+                  <div className="space-y-2 border-t border-border/80 pt-3">
                     <p className="text-xs text-text-muted">{t("duplicateCheck.sharedDomainHint")}</p>
                     <div className="flex flex-col gap-2 sm:flex-row">
                       <Input
@@ -137,6 +143,7 @@ export function DuplicateCheckPanel({
                       <Button
                         type="button"
                         variant="secondary"
+                        className="h-11"
                         disabled={!extraCompany.trim() || check.isPending}
                         onClick={() => runCheck(query, extraCompany)}
                       >
@@ -155,11 +162,11 @@ export function DuplicateCheckPanel({
 
             {result.outcome === "same_position" ? (
               <div className="space-y-3">
-                <div className="flex items-start gap-2">
+                <div className="flex items-start gap-2.5">
                   <AlertTriangle className="mt-0.5 size-4 shrink-0 text-status-offer-fg" aria-hidden />
                   <div className="space-y-1">
                     {result.applications[0] ? (
-                      <p className="font-medium">
+                      <p className="font-medium text-text">
                         {result.applications[0].appliedDate
                           ? t("duplicateCheck.samePosition", {
                               date: formatDate(result.applications[0].appliedDate, locale),
@@ -183,9 +190,9 @@ export function DuplicateCheckPanel({
 
             {result.outcome === "same_company" ? (
               <div className="space-y-3">
-                <div className="flex items-start gap-2">
+                <div className="flex items-start gap-2.5">
                   <AlertTriangle className="mt-0.5 size-4 shrink-0 text-status-offer-fg" aria-hidden />
-                  <p className="font-medium">
+                  <p className="font-medium text-text">
                     {t("duplicateCheck.sameCompany", { count: result.applications.length })}
                   </p>
                 </div>
@@ -200,9 +207,9 @@ export function DuplicateCheckPanel({
 
             {result.outcome === "interested" ? (
               <div className="space-y-3">
-                <div className="flex items-start gap-2">
+                <div className="flex items-start gap-2.5">
                   <Info className="mt-0.5 size-4 shrink-0 text-status-waiting-fg" aria-hidden />
-                  <p className="font-medium">{t("duplicateCheck.interested")}</p>
+                  <p className="font-medium text-text">{t("duplicateCheck.interested")}</p>
                 </div>
                 <MatchedList apps={result.applications} locale={locale} onNavigate={onNavigateExisting} />
                 <div className="flex flex-wrap justify-end gap-2">
@@ -216,8 +223,8 @@ export function DuplicateCheckPanel({
             {result.outcome === "similar" && !dismissedSimilar ? (
               <div className="space-y-3">
                 {result.candidates.map((cand) => (
-                  <div key={cand.companyId} className="space-y-2 border-b border-border pb-3 last:border-b-0 last:pb-0">
-                    <p className="font-medium">
+                  <div key={cand.companyId} className="space-y-2.5 border-b border-border/80 pb-3 last:border-b-0 last:pb-0">
+                    <p className="font-medium text-text">
                       {t("duplicateCheck.similarQuestion", {
                         name: (result.input.isUrl ? extraCompany : query).trim(),
                         existing: cand.name,
@@ -284,9 +291,12 @@ function MatchedList({
   return (
     <ul className="space-y-2">
       {apps.map((a) => (
-        <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-border bg-surface px-3 py-2">
+        <li
+          key={a.id}
+          className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-border bg-surface/90 px-3.5 py-2.5"
+        >
           <div className="min-w-0">
-            <p className="truncate font-medium">
+            <p className="truncate font-semibold text-text">
               {a.companyName} — {a.position}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-muted">
@@ -297,7 +307,7 @@ function MatchedList({
           <Link
             to={`/app/applications/${a.id}`}
             onClick={onNavigate}
-            className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+            className="text-xs font-semibold text-primary underline-offset-4 hover:underline"
           >
             {t("duplicateCheck.openExisting")}
           </Link>
