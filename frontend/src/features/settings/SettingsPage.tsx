@@ -62,22 +62,6 @@ export function SettingsPage() {
               </div>
             </dl>
           </section>
-
-          <section className="jj-glass-card rounded-card border border-border p-5 sm:p-6">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="size-4 text-primary" aria-hidden />
-              <h2 className="font-bold tracking-tight text-text">{t("settings.account")}</h2>
-            </div>
-            <Button
-              variant="secondary"
-              className="mt-4 w-full"
-              onClick={() => logout.mutate()}
-              disabled={logout.isPending}
-            >
-              <LogOut aria-hidden />
-              {t("header.logout")}
-            </Button>
-          </section>
         </div>
 
         <div className="space-y-5">

@@ -135,13 +135,20 @@ export const th = {
     settings: "ตั้งค่า",
   },
   header: {
-    todoShortcut: "ต้องทำวันนี้",
     switchToDark: "เปลี่ยนเป็นธีมมืด",
     switchToLight: "เปลี่ยนเป็นธีมสว่าง",
     switchLanguage: "Switch to English",
     languageShort: "EN",
     profileMenu: "เมนูโปรไฟล์",
     logout: "ออกจากระบบ",
+  },
+  plan: {
+    sectionLabel: "แพ็กเกจของคุณ",
+    freeName: "แพ็กเกจฟรี",
+    activeBadge: "ใช้งานอยู่",
+    freeDescription: "ใช้งานได้ครบทุกฟีเจอร์ในช่วงเปิดบริการ",
+    proName: "แพ็กเกจ Pro",
+    comingSoon: "เร็ว ๆ นี้",
   },
   jobType: {
     internship: "ฝึกงาน/สหกิจ",

@@ -1,4 +1,4 @@
-import { CalendarDays, CheckCircle2, FileText, Home, ListChecks, LogOut, Search, Settings, X } from "lucide-react";
+import { CalendarDays, CheckCircle2, FileText, Home, ListChecks, LogOut, Search, Settings, Sparkles, X } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -76,13 +76,17 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
         </a>
 
         <aside className="relative z-20 hidden border-r border-border/80 bg-surface/85 backdrop-blur-md dark:border-[#1B2E52] dark:bg-[#081226]/90 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
-          <div className="flex h-16 items-center px-5">
-            <Link to="/app" aria-label={t("app.name")}>
-              <BrandWordmark markClassName="size-7" className="text-lg" />
+          <div className="flex h-16 shrink-0 items-center justify-center border-b border-border/80 px-5 dark:border-[#1B2E52]">
+            <Link
+              to="/app"
+              aria-label={t("app.name")}
+              className="inline-flex items-center justify-center leading-none"
+            >
+              <BrandWordmark markClassName="size-7" className="text-lg leading-none" />
             </Link>
           </div>
 
-          <nav aria-label={t("nav.main")} className="flex-1 px-3 py-3">
+          <nav aria-label={t("nav.main")} className="flex-1 px-3 py-4">
             <ul className="space-y-1.5">
               {navItems.map(({ to, end, icon: Icon, key }) => (
                 <li key={to}>
@@ -113,22 +117,29 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
             </ul>
           </nav>
 
-          {me ? (
-            <div className="border-t border-border/80 p-3 dark:border-[#1B2E52]">
-              <Link
-                to="/app/settings"
-                className="flex items-center gap-3 rounded-control border border-transparent px-2.5 py-2 text-sm transition-colors hover:border-border hover:bg-surface-raised/80"
-              >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-cta-from to-cta-to text-sm font-bold text-cta-foreground shadow-xs">
-                  {userInitial}
+          <div className="p-3">
+            <section
+              aria-label={t("plan.sectionLabel")}
+              className="jj-glass-elevated rounded-card border border-border/90 p-3.5 dark:border-[#24385D]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text">
+                  <Sparkles className="size-3.5 shrink-0 text-primary" aria-hidden />
+                  {t("plan.freeName")}
                 </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-text">{me.name || me.email}</p>
-                  <p className="truncate text-xs text-text-muted">{me.email}</p>
-                </div>
-              </Link>
-            </div>
-          ) : null}
+                <span className="rounded-full bg-status-waiting-bg px-2 py-0.5 text-[11px] font-semibold text-status-waiting-fg">
+                  {t("plan.activeBadge")}
+                </span>
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-text-muted">{t("plan.freeDescription")}</p>
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-control border border-border/80 bg-surface-raised/75 px-2.5 py-2 dark:border-[#203357] dark:bg-[#11203E]/85">
+                <span className="text-xs font-semibold text-text">{t("plan.proName")}</span>
+                <span className="rounded-full bg-status-offer-bg px-2 py-0.5 text-[11px] font-semibold text-status-offer-fg">
+                  {t("plan.comingSoon")}
+                </span>
+              </div>
+            </section>
+          </div>
         </aside>
 
         <div className="relative z-10 flex min-w-0 flex-col pb-20 lg:pb-0">
@@ -162,10 +173,6 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
             </div>
 
             <Button asChild variant="secondary" size="sm" className="hidden sm:inline-flex">
-              <Link to="/app#todo">
-                <ListChecks aria-hidden />
-                {t("header.todoShortcut")}
-              </Link>
             </Button>
             <Button asChild variant="ghost" size="icon" className="sm:hidden" aria-label={t("header.todoShortcut")}>
               <Link to="/app#todo">

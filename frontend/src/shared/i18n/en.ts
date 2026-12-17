@@ -136,13 +136,20 @@ export const en: Messages = {
     settings: "Settings",
   },
   header: {
-    todoShortcut: "Today's tasks",
     switchToDark: "Switch to dark theme",
     switchToLight: "Switch to light theme",
     switchLanguage: "เปลี่ยนเป็นภาษาไทย",
     languageShort: "TH",
     profileMenu: "Profile menu",
     logout: "Log out",
+  },
+  plan: {
+    sectionLabel: "Your plan",
+    freeName: "Free Plan",
+    activeBadge: "Active",
+    freeDescription: "All core features included during launch",
+    proName: "Pro Plan",
+    comingSoon: "Coming soon",
   },
   jobType: {
     internship: "Internship",
