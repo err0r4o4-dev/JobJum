@@ -17,8 +17,7 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import type { z } from "zod";
-import loginHeroImg from "@/assets/login-hero.png";
-import loginHeroLightImg from "@/assets/login-hero-light.png";
+import loginHeroImg from "@/assets/login-hero-unified.png";
 import { applyLocale } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { BrandMark } from "@/shared/ui/BrandMark";
@@ -264,17 +263,12 @@ export function LoginPage() {
               <div className="relative flex items-center justify-center">
                 <div
                   aria-hidden
-                  className="pointer-events-none absolute inset-4 rounded-full bg-[#3B82F6]/15 blur-3xl dark:bg-[#2563EB]/25"
-                />
-                <img
-                  src={loginHeroLightImg}
-                  alt={t("login.illustrationAlt")}
-                  className="relative block aspect-square w-full max-w-[368px] object-cover [mask-image:radial-gradient(ellipse_80%_80%_at_50%_48%,black_60%,transparent_100%)] dark:hidden"
+                  className="pointer-events-none absolute inset-8 rounded-full bg-[#3B82F6]/12 blur-3xl transition-colors duration-300 dark:bg-[#2563EB]/30"
                 />
                 <img
                   src={loginHeroImg}
                   alt={t("login.illustrationAlt")}
-                  className="relative hidden aspect-square w-full max-w-[368px] object-cover [mask-image:radial-gradient(ellipse_78%_78%_at_50%_50%,black_58%,transparent_100%)] dark:block"
+                  className="relative aspect-square w-full max-w-[390px] object-contain drop-shadow-[0_14px_26px_rgba(37,99,235,0.14)] transition-[filter] duration-300 dark:brightness-[0.88] dark:contrast-[1.07] dark:saturate-[1.1] dark:drop-shadow-[0_18px_36px_rgba(2,6,23,0.72)]"
                 />
               </div>
             </div>
