@@ -1,4 +1,4 @@
-import { CalendarDays, CheckCircle2, FileText, Home, ListChecks, LogOut, Plus, Search, Settings, X } from "lucide-react";
+import { CalendarDays, CheckCircle2, FileText, Home, ListChecks, LogOut, Search, Settings, X } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -251,12 +251,6 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
 
           <div className="fixed right-4 bottom-20 z-30 flex items-center gap-2.5 lg:right-6 lg:bottom-6">
             {floating}
-            {!isApplicationsList ? (
-              <Button size="lg" className="rounded-full px-5 shadow-lg" onClick={() => openAddJob()}>
-                <Plus aria-hidden />
-                {t("common.addJob")}
-              </Button>
-            ) : null}
             <ChatWidget />
           </div>
         </div>

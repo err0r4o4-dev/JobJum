@@ -4,7 +4,8 @@ import { login } from "./helpers";
 test("add job flow: duplicate check -> save -> detail -> change status", async ({ page }) => {
   await login(page);
 
-  // เปิด popup เพิ่มงาน (เริ่มที่ขั้นเช็กซ้ำเสมอ)
+  // เปิด popup เพิ่มงานจากหน้าใบสมัครงาน (เริ่มที่ขั้นเช็กซ้ำเสมอ)
+  await page.goto("/app/applications");
   await page.getByRole("button", { name: "เพิ่มงาน" }).first().click();
   const dialog = page.getByRole("dialog", { name: "เพิ่มงาน" });
   await expect(dialog).toBeVisible();
@@ -54,7 +55,8 @@ test("duplicate check warns on same company but never blocks saving", async ({ p
   });
   expect(res.status()).toBe(201);
 
-  // เปิด popup เพิ่มงาน แล้วเช็กบริษัทเดิม
+  // เปิด popup เพิ่มงานจากหน้าใบสมัครงาน แล้วเช็กบริษัทเดิม
+  await page.goto("/app/applications");
   await page.getByRole("button", { name: "เพิ่มงาน" }).first().click();
   const dialog = page.getByRole("dialog", { name: "เพิ่มงาน" });
   await dialog.getByPlaceholder("วางลิงก์ประกาศ หรือพิมพ์ชื่อบริษัท").fill("LINE MAN Wongnai");

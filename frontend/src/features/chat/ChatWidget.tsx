@@ -220,13 +220,13 @@ export function ChatWidget() {
         <Button
           type="button"
           variant="secondary"
-          size="lg"
-          className="jj-glass-elevated rounded-full border-primary/25 px-5 dark:border-[#2B4E8A]"
+          size="icon"
+          className="jj-glass-elevated size-12 rounded-full border-primary/25 shadow-lg dark:border-[#2B4E8A] [&_svg]:size-5"
           onClick={() => setOpen(true)}
           aria-label={t("chat.openButton")}
+          title={t("chat.openButton")}
         >
           <MessageSquare className="text-primary" aria-hidden />
-          <span>{t("chat.openButton")}</span>
         </Button>
       ) : null}
 

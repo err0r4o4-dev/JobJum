@@ -1,22 +1,18 @@
 import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
 
-test("chat popup opens without overlapping Add Job, shows consent, source badge, and confirmation card", async ({ page }) => {
+test("chat popup launcher is circular icon-only without floating Add Job, shows consent, source badge, and confirmation card", async ({ page }) => {
   await login(page);
 
-  const addJobBtn = page.getByRole("button", { name: /เพิ่มงาน/ });
+  await expect(page.getByRole("button", { name: "เพิ่มงาน" })).toHaveCount(0);
   const chatBtn = page.getByRole("button", { name: "แชทผู้ช่วย" });
-  await expect(addJobBtn).toBeVisible();
   await expect(chatBtn).toBeVisible();
+  await expect(chatBtn).toHaveText("");
 
-  const addBox = await addJobBtn.boundingBox();
   const chatBox = await chatBtn.boundingBox();
-  expect(addBox).not.toBeNull();
   expect(chatBox).not.toBeNull();
-  if (addBox && chatBox) {
-    const overlapsHorizontally = addBox.x < chatBox.x + chatBox.width && chatBox.x < addBox.x + addBox.width;
-    const overlapsVertically = addBox.y < chatBox.y + chatBox.height && chatBox.y < addBox.y + addBox.height;
-    expect(overlapsHorizontally && overlapsVertically).toBe(false);
+  if (chatBox) {
+    expect(Math.abs(chatBox.width - chatBox.height)).toBeLessThanOrEqual(1);
   }
 
   // สร้างใบสมัครจริง 1 รายการเพื่อทดสอบการ์ดยืนยันรอบ 3
