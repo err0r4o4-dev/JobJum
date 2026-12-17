@@ -22,6 +22,10 @@ type Config struct {
 	UnsubscribeSecret  string
 	ResendAPIKey       string
 	ResendFrom         string
+	AIAPIURL           string
+	AIAPIKey           string
+	AIModel            string
+	ChatDailyLimit     int
 	CookieSecure       bool
 	AutoMigrate        bool
 }
@@ -49,6 +53,16 @@ func Load(getenv func(string) string) (Config, error) {
 		UnsubscribeSecret:  get("UNSUBSCRIBE_SECRET", ""),
 		ResendAPIKey:       get("RESEND_API_KEY", ""),
 		ResendFrom:         get("RESEND_FROM", ""),
+		AIAPIURL:           strings.TrimRight(get("AI_API_URL", "https://api.openai.com/v1"), "/"),
+		AIAPIKey:           get("AI_API_KEY", ""),
+		AIModel:            get("AI_MODEL", ""),
+	}
+	if raw := get("CHAT_DAILY_LIMIT", ""); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 0 {
+			return c, errors.New("CHAT_DAILY_LIMIT must be a non-negative integer")
+		}
+		c.ChatDailyLimit = n
 	}
 	if c.Env != "development" && c.Env != "production" {
 		return c, fmt.Errorf("APP_ENV must be development or production")

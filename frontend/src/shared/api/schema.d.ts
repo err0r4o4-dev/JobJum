@@ -899,6 +899,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/chat/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** สถานะการใช้งานและโควตาแชทผู้ช่วยของวันนี้ตามเวลา Asia/Bangkok */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ข้อมูลสิทธิ์การใช้งานแชทวันนี้ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChatUsage"];
+                    };
+                };
+                401: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ส่งคำถามให้แชทผู้ช่วย (tool calling แบบอ่านอย่างเดียว + การ์ดยืนยันการแก้ไข) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChatRequest"];
+                };
+            };
+            responses: {
+                /** @description คำตอบพร้อมป้ายแหล่งที่มา ลิงก์ใบสมัคร และรายการแก้ไขที่เสนอ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChatResponse"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                429: components["responses"]["Error"];
+                502: components["responses"]["Error"];
+                503: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1204,6 +1286,54 @@ export interface components {
             /** Format: date */
             followUpDate?: string | null;
             notes?: string;
+        };
+        /** @enum {string} */
+        ChatSource: "user_data" | "general_advice" | "mixed";
+        ChatHistoryMessage: {
+            /** @enum {string} */
+            role: "user" | "assistant";
+            content: string;
+        };
+        ChatRequest: {
+            message: string;
+            history?: components["schemas"]["ChatHistoryMessage"][];
+        };
+        ChatUsage: {
+            configured: boolean;
+            usedToday: number;
+            dailyLimit: number | null;
+            remaining: number | null;
+        };
+        ChatApplicationLink: {
+            /** Format: uuid */
+            applicationId: string;
+            companyName: string;
+            position: string;
+            status: components["schemas"]["ApplicationStatus"];
+            url: string;
+        };
+        ChatProposedChange: {
+            id: string;
+            /** @enum {string} */
+            action: "change_status" | "update_application" | "add_interview" | "add_checklist_item";
+            /** Format: uuid */
+            applicationId: string;
+            companyName: string;
+            position: string;
+            summary: string;
+            endpoint: string;
+            /** @enum {string} */
+            method: "POST" | "PATCH";
+            payload: {
+                [key: string]: unknown;
+            };
+        };
+        ChatResponse: {
+            reply: string;
+            source: components["schemas"]["ChatSource"];
+            links: components["schemas"]["ChatApplicationLink"][];
+            proposedChanges: components["schemas"]["ChatProposedChange"][];
+            usage: components["schemas"]["ChatUsage"];
         };
     };
     responses: {

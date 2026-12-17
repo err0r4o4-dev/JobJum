@@ -1,15 +1,15 @@
 @AGENTS.md
 
-# กติกาเฉพาะ Claude Code
+# Claude Code Project Instructions
 
-บรรทัดแรกของไฟล์นี้ import `AGENTS.md` เพราะ Claude Code จะไม่อ่าน `AGENTS.md` เองถ้ามี `CLAUDE.md` อยู่แล้ว ห้ามลบบรรทัดนั้น และห้ามคัดลอกเนื้อหาจาก `AGENTS.md` มาไว้ในไฟล์นี้
+Line 1 imports `AGENTS.md` because Claude Code does not read `AGENTS.md` automatically when `CLAUDE.md` is present. Do not remove line 1, and do not copy content from `AGENTS.md` into this file.
 
-- ห้ามใช้ symlink แทน `CLAUDE.md` หรือ `AGENTS.md` เพราะเครื่องที่ใช้เป็น Windows
-- ใช้ PowerShell 7 เป็น shell หลัก และใช้ Bash tool เฉพาะกรณีที่ต้องใช้ POSIX syntax
-- ติดตามงานใน [PLANS.md](PLANS.md) แทนการสร้างไฟล์ todo ใหม่
-- ห้าม spawn subagent, workflow หรือ agent ทำงานคู่ขนาน ถ้าเจ้าของโปรเจกต์ไม่ได้อนุญาตในงานนั้น
-- ห้ามติดตั้ง skill, plugin หรือ MCP server ถ้าไม่ได้รับอนุมัติ
-- project skill อยู่ที่ `.claude/skills/<skill-name>/SKILL.md` และต้องมีรายชื่ออยู่ใน [AGENTS.md › Project skills](AGENTS.md#project-skills)
-- บอกชื่อ skill ที่จะใช้และเหตุผลก่อนเรียกใช้ และห้ามอ้างว่าใช้ skill ที่ไม่ได้เรียกจริง
-- ห้ามแก้ `.claude/settings.json` หรือ `.claude/settings.local.json` ถ้าไม่ได้รับคำสั่ง
-- ห้ามแก้ไฟล์นอกโฟลเดอร์โปรเจกต์นี้
+- Do not use symlinks in place of `CLAUDE.md` or `AGENTS.md` because this repository runs on Windows.
+- Use PowerShell 7 as the primary shell; use the Bash tool only when POSIX syntax is required.
+- Track tasks in [PLANS.md](PLANS.md); do not create separate todo files.
+- Do not spawn subagents, workflows, or parallel agents unless the project owner authorizes them for the current task.
+- Do not install skills, plugins, or MCP servers unless approved by the project owner.
+- Place project skills at `.claude/skills/<skill-name>/SKILL.md` and register them in [AGENTS.md (Skill Selection)](AGENTS.md#skill-selection).
+- State the skill name and reason before invoking a skill, and never claim to have used a skill that was not invoked.
+- Do not edit `.claude/settings.json` or `.claude/settings.local.json` unless instructed.
+- Do not edit files outside this project directory.

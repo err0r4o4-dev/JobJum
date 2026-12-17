@@ -74,3 +74,33 @@ func TestSecureCookieOverride(t *testing.T) {
 		t.Fatalf("override failed: %+v %v", c, err)
 	}
 }
+
+func TestAIConfigAndChatLimit(t *testing.T) {
+	c, err := config.Load(env(base))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.AIAPIURL != "https://api.openai.com/v1" || c.AIAPIKey != "" || c.AIModel != "" || c.ChatDailyLimit != 0 {
+		t.Fatalf("unexpected AI defaults: %+v", c)
+	}
+
+	c, err = config.Load(env(with(map[string]string{
+		"AI_API_URL":       "https://openrouter.ai/api/v1/",
+		"AI_API_KEY":       "test-key",
+		"AI_MODEL":         "gpt-4.1-mini",
+		"CHAT_DAILY_LIMIT": "25",
+	})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.AIAPIURL != "https://openrouter.ai/api/v1" || c.AIAPIKey != "test-key" || c.AIModel != "gpt-4.1-mini" || c.ChatDailyLimit != 25 {
+		t.Fatalf("unexpected AI config: %+v", c)
+	}
+
+	if _, err := config.Load(env(with(map[string]string{"CHAT_DAILY_LIMIT": "-1"}))); err == nil {
+		t.Error("negative CHAT_DAILY_LIMIT must fail")
+	}
+	if _, err := config.Load(env(with(map[string]string{"CHAT_DAILY_LIMIT": "abc"}))); err == nil {
+		t.Error("non-integer CHAT_DAILY_LIMIT must fail")
+	}
+}

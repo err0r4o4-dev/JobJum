@@ -18,7 +18,7 @@
 | 4 | หน้าวันนี้ ปฏิทิน และ Checklist | `[x]` |
 | 5 | อีเมลแจ้งเตือน | `[/]` โค้ด workflow และ test อัตโนมัติเสร็จแล้ว เหลือตั้งค่าบัญชี/โดเมน Resend และ secrets ของ GitHub Actions ตอน deploy |
 | 6 | ทดลองกับผู้ใช้จริง | `[ ]` |
-| 7 | แชทผู้ช่วยรอบ 1–3 | `[ ]` |
+| 7 | แชทผู้ช่วยรอบ 1–3 | `[/]` โค้ดและ unit test ฝั่งไม่ใช้ DB เสร็จแล้ว เหลือเปิด PostgreSQL (Docker) เพื่อรัน DB/eval/E2E tests และตั้งค่า `AI_API_KEY`/`AI_MODEL` เมื่อใช้งานจริง |
 
 ---
 
@@ -26,7 +26,7 @@
 
 - [x] สร้าง `DESIGN.md`, `PLANS.md`, `AGENTS.md`, `CLAUDE.md`, `README.md`
 - [ ] เจ้าของโปรเจกต์ตรวจเอกสาร
-- [x] เจ้าของโปรเจกต์อนุมัติรายการ skill แล้วเพิ่มรายชื่อลงใน [AGENTS.md](AGENTS.md#project-skills)
+- [x] เจ้าของโปรเจกต์อนุมัติรายการ skill แล้วเพิ่มรายชื่อลงใน [AGENTS.md](AGENTS.md#skill-selection)
 - [x] ติดตั้ง `frontend-design` ที่ `.claude/skills/frontend-design/`
 
 ---
@@ -53,7 +53,7 @@
 - [x] ตั้ง `react-i18next` สำหรับไทย/อังกฤษ และ `users.locale`
 - [x] ติดตั้งฟอนต์ `Inter Variable` และ `Noto Sans Thai Variable` จาก Fontsource แล้วตั้ง font stack ตาม [DESIGN.md › A12](DESIGN.md#a12-แนวทางหน้าตา)
 - [x] ตั้ง color tokens และ theme light/dark ตาม [DESIGN.md › A12](DESIGN.md#a12-แนวทางหน้าตา) แล้วตรวจ contrast ทุกคู่สีระดับ AA
-- [x] เขียนคำสั่ง build/test จริงลงใน [AGENTS.md](AGENTS.md#คำสั่ง)
+- [x] เขียนคำสั่ง build/test จริงลงใน [AGENTS.md](AGENTS.md#quality-gates)
 
 ### Acceptance criteria (Phase 2)
 
@@ -199,20 +199,20 @@
 
 ### Tasks (Phase 7)
 
-- [ ] เลือกผู้ให้บริการ AI ที่รองรับ tool calling แล้วบันทึกใน Decisions
-- [ ] ตั้งจำนวนคำถามต่อวันและข้อความแจ้งเรื่องการส่งข้อมูลให้ผู้ให้บริการ AI
-- [ ] รอบ 1: tools อ่านข้อมูล (`count_applications`, `list_applications`, `get_application_detail`, `check_duplicate`, `get_upcoming_tasks`, `get_statistics`, `search_help`)
-- [ ] รอบ 2: ร่างอีเมล คำแนะนำ สรุปและเปรียบเทียบ
-- [ ] รอบ 3: การแก้ไขที่เสนอ + การ์ดให้ผู้ใช้ยืนยัน
-- [ ] ชุดคำถามทดสอบ 30–50 ข้อ รวมคำถามที่ไม่มีข้อมูล คำถามนอกเรื่อง และโน้ตที่มีข้อความสั่ง AI
+- [x] เลือกผู้ให้บริการ AI ที่รองรับ tool calling แล้วบันทึกใน Decisions (OpenAI-compatible ผ่าน `net/http`)
+- [x] ตั้งจำนวนคำถามต่อวันและข้อความแจ้งเรื่องการส่งข้อมูลให้ผู้ให้บริการ AI (ค่าเริ่มต้นไม่จำกัด มีกลไกเพดานผ่าน `CHAT_DAILY_LIMIT` และ `chat_usage`)
+- [x] รอบ 1: tools อ่านข้อมูล (`count_applications`, `list_applications`, `get_application_detail`, `check_duplicate`, `get_upcoming_tasks`, `get_statistics`, `search_help`)
+- [x] รอบ 2: ร่างอีเมล คำแนะนำ สรุปและเปรียบเทียบ
+- [x] รอบ 3: การแก้ไขที่เสนอ + การ์ดให้ผู้ใช้ยืนยัน (`propose_change` ไม่แก้ DB เอง ยืนยันผ่าน API ปกติ)
+- [/] ชุดคำถามทดสอบ 30–50 ข้อ รวมคำถามที่ไม่มีข้อมูล คำถามนอกเรื่อง และโน้ตที่มีข้อความสั่ง AI (เขียน 36 ข้อใน `backend/internal/chat/handler_test.go` แล้ว รอเปิด PostgreSQL/Docker เพื่อรันและบันทึกผลจริง)
 
 ### Acceptance criteria (Phase 7)
 
-- [ ] `user_id` มาจาก session เท่านั้น และ tool ไม่รับ `user_id` เป็น argument
-- [ ] ตัวเลขทุกตัวในคำตอบมาจากผลของ tool
-- [ ] คำถามที่ไม่มีข้อมูลได้คำตอบว่าไม่มี และไม่เดาวันที่หรือผลการสมัคร
-- [ ] แชทลบงานหรือส่งอีเมลไม่ได้ และรอบ 3 บันทึกเฉพาะหลังผู้ใช้กดยืนยัน
-- [ ] คำตอบมีป้ายบอกว่ามาจากข้อมูลผู้ใช้หรือเป็นคำแนะนำทั่วไป
+- [x] `user_id` มาจาก session เท่านั้น และ tool ไม่รับ `user_id` เป็น argument (ตรวจด้วย `TestToolDefinitionsHaveNoUserIDAndNoDestructiveTools` และ `TestEngineRunsToolLoopAndComputesSourceAndLinks`)
+- [/] ตัวเลขทุกตัวในคำตอบมาจากผลของ tool (โค้ดและ test พร้อม รอเปิด PostgreSQL รัน integration/eval suite)
+- [/] คำถามที่ไม่มีข้อมูลได้คำตอบว่าไม่มี และไม่เดาวันที่หรือผลการสมัคร (โค้ดและ test พร้อม รอเปิด PostgreSQL รัน eval suite)
+- [/] แชทลบงานหรือส่งอีเมลไม่ได้ และรอบ 3 บันทึกเฉพาะหลังผู้ใช้กดยืนยัน (ตรวจ schema + unit test ผ่านแล้ว รอเปิด PostgreSQL รัน integration/E2E)
+- [x] คำตอบมีป้ายบอกว่ามาจากข้อมูลผู้ใช้หรือเป็นคำแนะนำทั่วไป (และแบบผสม)
 
 **Tests:** Go test ของแต่ละ tool และการแยกข้อมูลระหว่างผู้ใช้ รันชุดคำถาม 30–50 ข้อ แล้วบันทึกผลจริงของทุกข้อ
 
@@ -232,7 +232,7 @@
 | 2026-12-17 | ปัญหาหลัก | ถ้าต้องเลือกข้อเดียว ให้กันยื่นซ้ำสำคัญที่สุด | [ตกลงแล้ว] |
 | 2026-12-17 | Phase 0 | ตัดออกจากแผน และเริ่มที่ Phase 1 ความเสี่ยงที่ยอมรับคือปัญหาใน DESIGN.md › A1 ยังไม่ได้ยืนยันกับผู้ใช้จริง จึงย้ายคำถามหลักไปถามตอนทดสอบ mockup ใน Phase 1 | [ตกลงแล้ว] |
 | 2026-12-17 | Phase 1 | ตัด Mockup ออกจากแผน และเริ่มที่ Phase 2 ย้ายการทดสอบกับผู้ใช้และคำถามหลักไป Phase 3 ย้ายการตั้ง color tokens และตรวจ contrast ไป Phase 2 ความเสี่ยงที่ยอมรับคือ flow หลักและปัญหาใน DESIGN.md › A1 จะได้ตรวจกับผู้ใช้หลังเขียนโค้ดแล้ว | [ตกลงแล้ว] |
-| 2026-12-17 | Skills | ติดตั้ง `frontend-design` เป็น design skill หลัก และใช้ skill ตามตารางใน [AGENTS.md](AGENTS.md#project-skills) | [ตกลงแล้ว] |
+| 2026-12-17 | Skills | ติดตั้ง `frontend-design` เป็น design skill หลัก และใช้ skill ตามตารางใน [AGENTS.md](AGENTS.md#skill-selection) | [ตกลงแล้ว] |
 | 2026-12-17 | เอกสารหลัก | ใช้ 5 ไฟล์นี้เป็นแหล่งอ้างอิงหลัก ส่วน project brief เก็บไว้เป็นที่มาเท่านั้น | [ตกลงแล้ว] |
 | 2026-12-17 | หน้าตา | Modern SaaS Dashboard แบบ Premium & Minimal โทน navy + น้ำเงิน ตามภาพอ้างอิงของเจ้าของโปรเจกต์ ชื่อแบรนด์ยังเป็น JobJum | [ตกลงแล้ว] |
 | 2026-12-17 | Theme | มี light และ dark และสลับได้ด้วยปุ่มบน header | [ตกลงแล้ว] |
@@ -256,6 +256,10 @@
 | 2026-12-17 | เวอร์ชันเครื่องมือ (Phase 2) | ตรวจจาก npm registry, Go module proxy และ Docker Hub วันที่ 2026-12-17: Go 1.27.4, Node 24.22.3, PostgreSQL `18.7-alpine` (ไม่ใช้ 19.0 เพราะเพิ่งออกตัวแรก), Echo v5.5.0, pgx v5.13.0, goose v3.30.2, sqlc v1.31.1, go-oidc v3.22.0, x/oauth2 v0.38.0, React 19.3.1, Vite 8.4.4, TypeScript 5.9.3 (ไม่ใช้ 7.0.2 เพราะ `typescript-eslint` รองรับ `<6.1.0` และ `openapi-typescript` ต้องการ `^5.x`), Tailwind CSS 4.3.5, React Router 8.5.5, TanStack Query 5.108.7, react-i18next 18.0.3, i18next 27.2.13, Zod 4.6.7, React Hook Form 7.93.0, Playwright 1.66.0, Vitest 5.1.2, ESLint 10.17.0 | [ข้อเสนอ] |
 | 2026-12-17 | ค่า similarity threshold และโดเมนกลาง (Phase 3) | ใช้ `pg_trgm` threshold `0.4` และรายการโดเมนกลาง (เว็บหางาน/ATS/แบบฟอร์ม/อีเมลฟรี) ใน `backend/internal/duplicatecheck/normalize.go` จากชุดทดสอบ `check_test.go` | [ข้อเสนอ] |
 | 2026-12-17 | Resend idempotency, unsubscribe และ GitHub Actions schedule (Phase 5) | ตรวจจากเอกสาร Resend และ GitHub Actions: ส่ง HTTP header `Idempotency-Key` (Resend เก็บ 24 ชม. สูงสุด 256 ตัวอักษร) คู่กับ `List-Unsubscribe` และ `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058) ส่วน GitHub Actions `schedule` เป็น best-effort อาจเริ่มช้าหรือถูกข้ามช่วงโหลดสูง จึงเพิ่ม `workflow_dispatch` ไว้รันเองได้ | [ข้อเสนอ] |
+| 2026-12-18 | ลำดับ Phase 7 | เริ่มทำ Phase 7 (แชทผู้ช่วยรอบ 1–3) ก่อน Phase 6 | [ตกลงแล้ว] |
+| 2026-12-18 | ผู้ให้บริการ AI (Open question ข้อ 6) | ใช้ OpenAI-compatible Chat Completions API ผ่าน `net/http` ของ Go ไม่เพิ่ม dependency ตั้ง `AI_API_URL`, `AI_API_KEY`, `AI_MODEL` ผ่าน env | [ตกลงแล้ว] |
+| 2026-12-18 | โควตาและรอบ tool call ของแชท (Open question ข้อ 9) | มีกลไกนับ `chat_usage` และบังคับเพดานรายวันผ่าน `CHAT_DAILY_LIMIT` โดยค่าเริ่มต้นคือ `0` (ไม่จำกัด) และไม่จำกัดจำนวนรอบ tool call (หยุดเมื่อ AI ตอบหรือ request ถูกยกเลิก) | [ตกลงแล้ว] |
+| 2026-12-18 | ประวัติแชทและแหล่ง `search_help` (Open question ข้อ 10, 16) | ไม่เก็บประวัติแชทที่ server (ส่งจาก client เฉพาะหน้าต่างปัจจุบัน) และใช้ไฟล์ help คงที่ใน backend (`backend/internal/chat/help.go`) | [ตกลงแล้ว] |
 
 ### ข้อเสนอที่ agent เพิ่มระหว่างเขียนเอกสาร
 
@@ -293,17 +297,17 @@
 | 3 | ต้องรองรับการสมัครเข้ามหาวิทยาลัยด้วยไหม (ตอนนี้ถือว่าไม่รวม) | 3, 4 | [ยังไม่ตัดสินใจ] |
 | 4 | หนังสือจากมหาวิทยาลัยต้องขอก่อนหรือหลังยื่นบริษัท | 4 | ตอบบางส่วน: ใน MVP เป็นรายการที่ไม่ผูกลำดับ (ดู [Decisions](#decisions)) ส่วนลำดับจริง [ยังไม่ตัดสินใจ] |
 | 5 | ยืนยัน stack ใน [README.md › เทคโนโลยี](README.md#เทคโนโลยีที่วางแผนไว้) หรือไม่ | 2 | ตอบแล้ว: ยืนยันตาม README.md (ดู [Decisions](#decisions)) |
-| 6 | ใช้ผู้ให้บริการ AI เจ้าไหน และงบต่อเดือนเท่าไร | 7 | [ยังไม่ตัดสินใจ] |
+| 6 | ใช้ผู้ให้บริการ AI เจ้าไหน และงบต่อเดือนเท่าไร | 7 | ตอบบางส่วน: ใช้ OpenAI-compatible ผ่าน `net/http` (ดู [Decisions](#decisions)) ส่วนงบต่อเดือน [ยังไม่ตัดสินใจ] |
 | 7 | โทนสี theme และฟอนต์ภาษาไทย | 2 | ตอบแล้ว: โทน navy + น้ำเงิน, light/dark, `Inter Variable` + `Noto Sans Thai Variable` (ดู [Decisions](#decisions)) |
 | 8 | วาง frontend กับ API อย่างไรให้ session cookie ใช้ได้บน Render (custom domain เดียวกันหรือส่งต่อ `/api`) | 2 | ตอบบางส่วน: dev ใช้ Vite proxy (ดู [Decisions](#decisions)) ส่วน production [ยังไม่ตัดสินใจ] จนถึง Phase 6 |
-| 9 | จำนวนคำถามแชทต่อวัน และจำนวนรอบ tool call สูงสุด | 7 | [ยังไม่ตัดสินใจ] |
-| 10 | เก็บประวัติแชทไว้ที่ server หรือไม่ | 7 | [ยังไม่ตัดสินใจ] |
+| 9 | จำนวนคำถามแชทต่อวัน และจำนวนรอบ tool call สูงสุด | 7 | ตอบแล้ว: มีกลไกเพดานรายวันผ่าน `CHAT_DAILY_LIMIT` ค่าเริ่มต้น `0` (ไม่จำกัด) และไม่จำกัดรอบ tool call (ดู [Decisions](#decisions)) |
+| 10 | เก็บประวัติแชทไว้ที่ server หรือไม่ | 7 | ตอบแล้ว: ไม่เก็บที่ server (ดู [Decisions](#decisions)) |
 | 11 | รายการโดเมนกลางทั้งหมด และค่า similarity threshold ของชื่อบริษัท | 3 | ตอบบางส่วน: ใช้ค่าเริ่มต้น [ข้อเสนอ] ที่ agent ร่างใน Phase 3 (ดู [Decisions](#decisions)) รอเจ้าของโปรเจกต์ยืนยันค่า |
 | 12 | ถ้า job แจ้งเตือนไม่ได้รันในวันใด จะส่งย้อนหรือไม่ (ค่าเริ่มต้น: ไม่ส่ง) | 5 | [ยังไม่ตัดสินใจ] |
 | 13 | ต้องมีการลบบัญชีและหน้านโยบายความเป็นส่วนตัวไหม | 6 | [ยังไม่ตัดสินใจ] |
 | 14 | แสดงปีเป็นพุทธศักราชหรือคริสต์ศักราช | 3 | ตอบแล้ว: คริสต์ศักราช (ดู [Decisions](#decisions)) |
 | 15 | เกณฑ์ตัวเลขที่ถือว่า Phase 6 ผ่าน | 6 | [ยังไม่ตัดสินใจ] |
-| 16 | แหล่งเนื้อหาสำหรับ tool `search_help` | 7 | [ยังไม่ตัดสินใจ] |
+| 16 | แหล่งเนื้อหาสำหรับ tool `search_help` | 7 | ตอบแล้ว: ไฟล์ help คงที่ใน backend (`backend/internal/chat/help.go`) (ดู [Decisions](#decisions)) |
 | 17 | แท็บเอกสาร: เก็บไฟล์ที่ไหน จำกัดชนิดและขนาดไฟล์เท่าไร และทำใน phase ไหน | 3 ขึ้นไป | ตอบบางส่วน: ไม่ทำใน Phase 2–5 (ดู [Decisions](#decisions)) ส่วนที่เก็บไฟล์และ phase [ยังไม่ตัดสินใจ] |
 | 18 | ใช้ library i18n ตัวไหน และต้องมีคำแปลภาษาอังกฤษครบภายใน phase ไหน | 2 ขึ้นไป | ตอบบางส่วน: ใช้ `react-i18next` (ดู [Decisions](#decisions)) ส่วน phase ที่คำแปลต้องครบ [ยังไม่ตัดสินใจ] |
 | 19 | โหลดฟอนต์แบบ self-host หรือ CDN และใช้ package ตัวไหน | 2 | ตอบแล้ว: self-host ด้วย Fontsource (ดู [Decisions](#decisions)) |

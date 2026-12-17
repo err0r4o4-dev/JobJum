@@ -6,6 +6,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { AddApplicationDialog } from "@/features/applications/AddApplicationDialog";
 import type { Application } from "@/features/applications/api";
 import { useLogout, useMe, useUpdateMe } from "@/features/auth/session";
+import { ChatWidget } from "@/features/chat/ChatWidget";
 import type { CheckContinuePayload } from "@/features/duplicate-check/DuplicateCheckPanel";
 import { OnboardingDialog } from "@/features/onboarding/OnboardingDialog";
 import { applyLocale } from "@/shared/i18n";
@@ -219,18 +220,17 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
           ) : null}
         </div>
 
-        {/* ปุ่มลอย "+ เพิ่มงาน" เปิดได้จากทุกหน้าใน /app (ซ่อนใน /app/applications เพราะมีปุ่มบนหัวหน้าแล้ว) */}
-        {floating || !isApplicationsList ? (
-          <div className="fixed right-4 bottom-20 z-30 lg:right-6 lg:bottom-6">
-            {floating}
-            {!isApplicationsList ? (
-              <Button size="lg" className="shadow-lg" onClick={() => openAddJob()}>
-                <Plus aria-hidden />
-                {t("common.addJob")}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
+        {/* ปุ่มลอย "+ เพิ่มงาน" และ "แชทผู้ช่วย" วางเรียงไม่ทับกันทั้ง desktop และมือถือ (DESIGN.md › A5) */}
+        <div className="fixed right-4 bottom-20 z-30 flex items-center gap-2 lg:right-6 lg:bottom-6">
+          {floating}
+          {!isApplicationsList ? (
+            <Button size="lg" className="shadow-lg" onClick={() => openAddJob()}>
+              <Plus aria-hidden />
+              {t("common.addJob")}
+            </Button>
+          ) : null}
+          <ChatWidget />
+        </div>
       </div>
 
       {/* แถบนำทางด้านล่างบนมือถือ */}

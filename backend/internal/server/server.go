@@ -13,6 +13,7 @@ import (
 	"jobjum/backend/internal/applications"
 	"jobjum/backend/internal/auth"
 	"jobjum/backend/internal/calendar"
+	"jobjum/backend/internal/chat"
 	"jobjum/backend/internal/checklist"
 	"jobjum/backend/internal/companies"
 	"jobjum/backend/internal/dbgen"
@@ -34,6 +35,8 @@ type Deps struct {
 	InternalJobSecret string
 	UnsubscribeSecret string
 	EmailSender       notifications.Sender
+	ChatProvider      chat.Provider
+	ChatConfig        chat.Config
 	Now               func() time.Time
 }
 
@@ -69,6 +72,7 @@ func New(d Deps) *echo.Echo {
 	duplicatecheck.NewHandler(q).Register(private, rateLimit(2, 30, func(c *echo.Context) (string, error) {
 		return httpx.UUIDString(auth.UserID(c)), nil
 	}))
+	chat.NewHandler(q, d.ChatProvider, d.ChatConfig, d.Now).Register(private)
 
 	notifications.NewHandler(d.Pool, d.EmailSender, notifications.Config{
 		BaseURL:           d.AllowedOrigin,

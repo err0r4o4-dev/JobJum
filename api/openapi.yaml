@@ -335,6 +335,35 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/DailyDigestSummary" }
         "401": { $ref: "#/components/responses/Error" }
+  /chat/usage:
+    get:
+      summary: สถานะการใช้งานและโควตาแชทผู้ช่วยของวันนี้ตามเวลา Asia/Bangkok
+      responses:
+        "200":
+          description: ข้อมูลสิทธิ์การใช้งานแชทวันนี้
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChatUsage" }
+        "401": { $ref: "#/components/responses/Error" }
+  /chat:
+    post:
+      summary: ส่งคำถามให้แชทผู้ช่วย (tool calling แบบอ่านอย่างเดียว + การ์ดยืนยันการแก้ไข)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChatRequest" }
+      responses:
+        "200":
+          description: คำตอบพร้อมป้ายแหล่งที่มา ลิงก์ใบสมัคร และรายการแก้ไขที่เสนอ
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChatResponse" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     session:
@@ -689,3 +718,65 @@ components:
         appliedDate: { type: [string, "null"], format: date }
         followUpDate: { type: [string, "null"], format: date }
         notes: { type: string }
+    ChatSource:
+      type: string
+      enum: [user_data, general_advice, mixed]
+    ChatHistoryMessage:
+      type: object
+      required: [role, content]
+      properties:
+        role: { type: string, enum: [user, assistant] }
+        content: { type: string }
+    ChatRequest:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+        history:
+          type: array
+          items: { $ref: "#/components/schemas/ChatHistoryMessage" }
+    ChatUsage:
+      type: object
+      required: [configured, usedToday, dailyLimit, remaining]
+      properties:
+        configured: { type: boolean }
+        usedToday: { type: integer }
+        dailyLimit: { type: [integer, "null"] }
+        remaining: { type: [integer, "null"] }
+    ChatApplicationLink:
+      type: object
+      required: [applicationId, companyName, position, status, url]
+      properties:
+        applicationId: { type: string, format: uuid }
+        companyName: { type: string }
+        position: { type: string }
+        status: { $ref: "#/components/schemas/ApplicationStatus" }
+        url: { type: string }
+    ChatProposedChange:
+      type: object
+      required: [id, action, applicationId, companyName, position, summary, endpoint, method, payload]
+      properties:
+        id: { type: string }
+        action: { type: string, enum: [change_status, update_application, add_interview, add_checklist_item] }
+        applicationId: { type: string, format: uuid }
+        companyName: { type: string }
+        position: { type: string }
+        summary: { type: string }
+        endpoint: { type: string }
+        method: { type: string, enum: [POST, PATCH] }
+        payload:
+          type: object
+          additionalProperties: true
+    ChatResponse:
+      type: object
+      required: [reply, source, links, proposedChanges, usage]
+      properties:
+        reply: { type: string }
+        source: { $ref: "#/components/schemas/ChatSource" }
+        links:
+          type: array
+          items: { $ref: "#/components/schemas/ChatApplicationLink" }
+        proposedChanges:
+          type: array
+          items: { $ref: "#/components/schemas/ChatProposedChange" }
+        usage: { $ref: "#/components/schemas/ChatUsage" }

@@ -40,6 +40,13 @@ type ApplicationEvent struct {
 	CreatedAt     time.Time
 }
 
+type ChatUsage struct {
+	UserID    pgtype.UUID
+	UsageDate time.Time
+	Count     int32
+	UpdatedAt time.Time
+}
+
 type ChecklistItem struct {
 	ID            pgtype.UUID
 	ApplicationID pgtype.UUID

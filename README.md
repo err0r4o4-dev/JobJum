@@ -46,7 +46,7 @@ stack นี้ยืนยันแล้ว **[ตกลงแล้ว]** ([D
 
 ## สถานะโปรเจกต์
 
-ดูสถานะของทุก phase ใน [PLANS.md](PLANS.md) และคำสั่งทั้งหมดใน [AGENTS.md › คำสั่ง](AGENTS.md#คำสั่ง)
+ดูสถานะของทุก phase ใน [PLANS.md](PLANS.md) และคำสั่งทั้งหมดใน [AGENTS.md › Quality Gates](AGENTS.md#quality-gates)
 
 ## รันบนเครื่อง
 

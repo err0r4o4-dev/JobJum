@@ -50,6 +50,10 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-jobjum-dev}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-jobjum-dev-secret}
       INTERNAL_JOB_SECRET: dev-internal-secret
+      AI_API_URL: ${AI_API_URL:-https://api.openai.com/v1}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      CHAT_DAILY_LIMIT: ${CHAT_DAILY_LIMIT:-0}
       AUTO_MIGRATE: "true"
 
   web:

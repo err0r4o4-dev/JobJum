@@ -16,6 +16,7 @@ import (
 	"github.com/labstack/echo/v5"
 
 	"jobjum/backend/internal/auth"
+	"jobjum/backend/internal/chat"
 	"jobjum/backend/internal/dbgen"
 	"jobjum/backend/internal/notifications"
 	"jobjum/backend/internal/server"
@@ -54,6 +55,12 @@ type Env struct {
 // New สร้าง server พร้อมฐานข้อมูลที่ว่างเปล่า
 func New(t *testing.T) *Env {
 	t.Helper()
+	return NewWithChat(t, nil, chat.Config{})
+}
+
+// NewWithChat สร้าง server พร้อม fake chat provider และ config สำหรับทดสอบแชทผู้ช่วย
+func NewWithChat(t *testing.T, provider chat.Provider, cfg chat.Config) *Env {
+	t.Helper()
 	pool := testutil.DB(t)
 	mailer := &FakeEmailSender{}
 	env := &Env{T: t, Pool: pool, Q: dbgen.New(pool), Now: time.Now(), Mailer: mailer}
@@ -67,6 +74,8 @@ func New(t *testing.T) *Env {
 		InternalJobSecret: InternalSecret,
 		UnsubscribeSecret: InternalSecret,
 		EmailSender:       mailer,
+		ChatProvider:      provider,
+		ChatConfig:        cfg,
 		Now:               func() time.Time { return env.Now },
 	})
 	return env

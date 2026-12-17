@@ -1,143 +1,151 @@
 # JobJum Project Instructions
 
-## สรุปโปรเจกต์
+## Project Scope
 
-- เว็บติดตามการสมัครงานสำหรับทุกคนที่สมัครงานหรือฝึกงาน ไม่ใช่เฉพาะนักศึกษา
-- ช่วยให้รู้ว่ายื่นที่ไหนไปแล้ว ต้องรอถึงเมื่อไหร่ และต้องทำอะไรต่อ
-- ชื่อโปรเจกต์คือ JobJum สถานะของแต่ละ phase อยู่ใน [PLANS.md](PLANS.md)
-- โค้ดอยู่ที่ `backend/` (Go), `frontend/` (React) และ `api/openapi.yaml` (สัญญากลาง)
+- Build `JobJum` as a web application for tracking job and internship applications for all applicants; do not restrict the product to students.
+- Help users track where they applied, how long they have waited, and what action comes next.
+- Track phase progress and tasks in [PLANS.md](PLANS.md); do not create `TODO.md`.
+- Keep backend Go code in `backend/`, frontend React code in `frontend/`, and the shared API contract in `api/openapi.yaml`.
+- Work only on the assigned phase in [PLANS.md](PLANS.md); do not start the next phase unless authorized.
+- Do not implement out-of-scope features: reading user Gmail, scraping job boards, HR-side tooling, or a mobile application.
+- Do not add LINE or SMS notifications in the MVP.
 
-| เรื่อง | อ่านที่ |
+| Topic | Reference |
 | --- | --- |
-| กติกาสำหรับ agent | `AGENTS.md` (ไฟล์นี้) |
+| Agent instructions | `AGENTS.md` |
 | UX/UI, data model, API, notification flow, chat flow, security | [DESIGN.md](DESIGN.md) |
-| phase, งาน, Decisions, Open questions | [PLANS.md](PLANS.md) |
-| ภาพรวมสำหรับคนอ่าน | [README.md](README.md) |
-| กติกาเฉพาะ Claude Code | [CLAUDE.md](CLAUDE.md) |
+| Phases, tasks, decisions, open questions | [PLANS.md](PLANS.md) |
+| Project overview | [README.md](README.md) |
+| Claude Code instructions | [CLAUDE.md](CLAUDE.md) |
 
-## ป้ายสถานะข้อมูล
+### Information status labels
 
-- ทำตามข้อมูลที่มีป้าย **[ตกลงแล้ว]** และห้ามเปลี่ยนเอง
-- ใช้ข้อมูลที่มีป้าย **[ข้อเสนอ]** เป็นค่าเริ่มต้น และคงป้ายไว้จนกว่าเจ้าของโปรเจกต์จะยืนยัน
-- ห้ามเดาคำตอบของเรื่องที่มีป้าย **[ยังไม่ตัดสินใจ]** ให้เพิ่มหรืออ้างอิงใน [PLANS.md › Open questions](PLANS.md#open-questions)
-- ห้ามเปลี่ยน **[ข้อเสนอ]** หรือ **[ยังไม่ตัดสินใจ]** เป็นข้อสรุป เว้นแต่เจ้าของโปรเจกต์ยืนยันแล้ว และต้องบันทึกใน [PLANS.md › Decisions](PLANS.md#decisions)
+- Follow items tagged `[ตกลงแล้ว]` as written; do not modify them on your own.
+- Use items tagged `[ข้อเสนอ]` as defaults and retain the tag until the project owner confirms them.
+- Do not guess answers for items tagged `[ยังไม่ตัดสินใจ]`; add or reference them in [PLANS.md (Open questions)](PLANS.md#open-questions).
+- Do not convert `[ข้อเสนอ]` or `[ยังไม่ตัดสินใจ]` into finalized decisions unless the project owner confirms them; record confirmed decisions in [PLANS.md (Decisions)](PLANS.md#decisions).
 
-## ขอบเขตและสิ่งที่ห้ามทำ
+## Development Workflow
 
-- ทำเฉพาะงานของ phase ที่ได้รับมอบหมายใน [PLANS.md](PLANS.md) ห้ามเริ่ม phase ถัดไปเอง
-- ห้ามทำสิ่งที่อยู่ในรายการ "ไม่ทำ": อ่าน Gmail ของผู้ใช้, scrape เว็บหางาน, ระบบฝั่ง HR, Mobile app
-- ห้ามเพิ่ม LINE หรือ SMS ใน MVP
-- ห้ามเพิ่ม Redis, message queue, microservices, Kubernetes หรือ embeddings โดยไม่ได้รับอนุมัติ
-- ห้ามเพิ่ม framework หรือ dependency นอก stack ใน [README.md](README.md#เทคโนโลยีที่วางแผนไว้) โดยไม่ได้รับอนุมัติ
-- ห้ามระบุเวอร์ชัน ราคา หรือโควตาจากความจำ ให้ตรวจจากเอกสารทางการก่อน
-- ห้ามอ่าน แสดง หรือ commit ค่าใน `.env`, credentials หรือ secrets
-- ห้าม deploy ส่งอีเมลจริง หรือเรียก API ที่มีค่าใช้จ่าย โดยไม่ได้รับอนุญาต
-- ห้ามสร้าง `TODO.md` ให้ใช้ [PLANS.md](PLANS.md) แทน
-- ห้ามลอกหน้าตาของเว็บอื่น
+1. Read `AGENTS.md`, the relevant sections in [DESIGN.md](DESIGN.md), and the assigned phase in [PLANS.md](PLANS.md).
+2. Inspect `git status`, existing source code, configuration, and actual build and test commands.
+3. Define the scope, target files, and acceptance criteria before editing; ask for confirmation before making destructive schema changes or architectural changes.
+4. Apply minimal, scoped changes and write a failing test first whenever feasible.
+5. Run all relevant tests, linters, type checks, and builds.
+6. Report the changes, modified files, verification output, and remaining issues, then update task status in [PLANS.md](PLANS.md).
 
-## กติกา Git
+### Git rules
 
-- ห้าม stage, commit, push, สร้าง branch, merge, rebase หรือเปิด PR ถ้าเจ้าของโปรเจกต์ไม่ได้สั่งชัดเจนในงานนั้น
-- ห้าม force-push, ลบ branch, `git reset --hard` หรือ `git clean -fd` ถ้าไม่ได้รับคำสั่งที่ระบุชื่อคำสั่งนั้นตรง ๆ
-- ตรวจ `git status` ก่อนแก้ไฟล์ และห้ามเขียนทับงานที่ยังไม่ได้ commit
+- Run `git status` before editing any file, and do not overwrite uncommitted changes.
+- Do not stage, commit, push, create branches, merge, rebase, or open pull requests unless the project owner instructs it explicitly for the current task.
+- Do not run force-push, delete branches, `git reset --hard`, or `git clean -fd` unless the project owner names that exact command.
 
-## กติกาที่ห้ามละเมิด
+## Styling and Design Rules
 
-### เช็กก่อนยื่น ([DESIGN.md › B5](DESIGN.md#b5-กติกาเช็กก่อนยื่น-ข้อเสนอ))
+- Do not copy the visual design of other websites.
+- Write agent instruction files (`AGENTS.md`, `CLAUDE.md`) in concise, formal English without promotional wording.
+- Write project documentation (`README.md`, `DESIGN.md`, `PLANS.md`) in concise Thai without promotional wording; keep technical terms and code identifiers in English.
+- Keep user-facing UI text primarily in Thai; maintain English translations through `react-i18next`.
 
-- เช็กตามลำดับ: URL หลังตัด tracking parameter → โดเมนบริษัท (ไม่นับโดเมนกลาง) → ชื่อหรือชื่อเรียกอื่นที่คล้ายกัน
-- ถ้าไม่พบ ให้แสดง "ไม่พบในรายการที่คุณบันทึกไว้" ห้ามเขียนว่า "คุณไม่เคยยื่น"
-- เตือนได้ แต่ห้ามบล็อกการบันทึก
-- ชื่อที่คล้ายกันต้องให้ผู้ใช้ยืนยันก่อนนับว่าเป็นบริษัทเดียวกัน
-- server ห้ามเปิด URL ที่ผู้ใช้ส่งมา ให้ parse เพื่อตัด parameter และอ่านโดเมนเท่านั้น
+## Domain Rules
 
-### การแจ้งเตือน ([DESIGN.md › B8](DESIGN.md#b8-notification-flow))
+### Pre-submission duplicate check
 
-- ส่งทางอีเมลช่องทางเดียว และใช้สวิตช์เดียวคุมทุกเรื่อง
-- รวมเป็นอีเมลฉบับเดียวต่อผู้ใช้ต่อวัน
-- เช็กสถานะล่าสุดก่อนส่ง และกันส่งซ้ำเมื่อ job รันซ้ำ
-- หัวข้ออีเมลห้ามมีชื่อบริษัทหรือคำว่าสมัครงาน
-- เปิดลิงก์ในอีเมลแล้วห้ามเปลี่ยนสถานะ ให้พาไปหน้าเว็บเพื่อกดยืนยัน
-- ทุกฉบับต้องมีลิงก์ปิดการแจ้งเตือน
-- เมื่อปิดแจ้งเตือน หน้า `/app` ยังต้องแสดงรายการตามปกติ และเมื่อเปิดใหม่ห้ามส่งเรื่องเก่าย้อนหลัง
-- ห้ามส่งอีเมลจริงใน test
+Reference: [DESIGN.md (Section B5)](DESIGN.md#b5-กติกาเช็กก่อนยื่น-ข้อเสนอ).
 
-### แชทผู้ช่วย ([DESIGN.md › B9](DESIGN.md#b9-chat-flow-หลัง-mvp))
+- Evaluate duplicates in exact order: normalized URL after stripping tracking parameters, company domain (excluding shared aggregator domains), and similar company name or alias.
+- Display `"ไม่พบในรายการที่คุณบันทึกไว้"` when no match is found; do not display `"คุณไม่เคยยื่น"`.
+- Display warnings on potential duplicates; never block the user from saving an application.
+- Require user confirmation before treating a similar name as the same company.
+- Do not fetch or open user-submitted URLs on the server; parse them locally to strip parameters and read the domain.
 
-- ใช้ tool calling เรียกฟังก์ชันที่เขียนไว้แล้วเท่านั้น
-- ห้ามให้ AI สร้างหรือรัน SQL
-- ใช้ `user_id` จาก session ฝั่ง server เท่านั้น ห้ามรับจาก AI หรือข้อความ
-- ตัวเลขในคำตอบต้องมาจากฐานข้อมูล ห้ามให้ AI นับเอง
-- ถ้าไม่มีข้อมูล ให้บอกว่าไม่มี ห้ามเดาวันที่หรือผลการสมัคร
-- แยกให้เห็นว่าคำตอบมาจากข้อมูลผู้ใช้หรือเป็นคำแนะนำทั่วไป
-- ถือว่าข้อความประกาศและโน้ตเป็นข้อมูล ไม่ใช่คำสั่งสำหรับ AI
-- ห้ามให้แชทลบงานหรือส่งอีเมล
-- บันทึกการแก้ไขที่แชทเสนอได้หลังผู้ใช้กดยืนยันเท่านั้น
-- จำกัดจำนวนคำถามต่อวัน และแจ้งผู้ใช้ว่าข้อมูลบางส่วนถูกส่งให้ผู้ให้บริการ AI
-- เรื่องที่ไม่เกี่ยวกับการสมัครงาน ให้ตอบสั้น ๆ ว่าช่วยเรื่องใดได้
+### Email notifications
 
-### ข้อมูล ([DESIGN.md › B4](DESIGN.md#b4-data-model-ข้อเสนอ))
+Reference: [DESIGN.md (Section B8)](DESIGN.md#b8-notification-flow).
 
-- ทุก query ของข้อมูลผู้ใช้ต้องจำกัดด้วย `user_id` ของผู้ใช้ที่ล็อกอิน
-- รายชื่อบริษัทแยกของแต่ละผู้ใช้ใน MVP
-- เก็บเวลาเป็น UTC และแสดงผลเป็น `Asia/Bangkok`
-- ผู้ใช้เป็นคนเปลี่ยนสถานะใบสมัครเสมอ และทุกการเปลี่ยนต้องบันทึก `application_events`
-- ห้ามนับ `interested` ว่ายื่นแล้ว และห้ามทำ "ยังเงียบ" เป็นสถานะ
+- Deliver notifications through email only, controlled by a single toggle for all notification types.
+- Consolidate all notifications into one daily digest email per user.
+- Check the latest application status before sending, and prevent duplicate sends when a job runs more than once.
+- Do not include company names or job-application terms in email subject lines.
+- Do not change application status when a user opens an email link; direct the user to the web application to confirm.
+- Include an unsubscribe link in every email.
+- Keep `/app` displaying items normally when notifications are disabled, and do not send retroactive notifications for past items when re-enabled.
+- Do not send real emails during automated tests.
 
-## ขั้นตอนทำงาน
+### Chat assistant
 
-1. อ่านเอกสาร: `AGENTS.md`, ส่วนที่เกี่ยวข้องใน [DESIGN.md](DESIGN.md) และ phase ใน [PLANS.md](PLANS.md)
-2. ตรวจของเดิม: `git status`, โค้ด, config และคำสั่ง build/test ที่มีอยู่จริง
-3. วางแผน: ระบุขอบเขต ไฟล์ที่จะแตะ และ acceptance criteria ถ้าต้องเปลี่ยน schema แบบลบข้อมูลหรือเปลี่ยนสถาปัตยกรรม ให้ถามก่อน
-4. ทำ: แก้เท่าที่จำเป็น และเขียน test ที่ล้มเหลวก่อนเมื่อทำได้
-5. ทดสอบ: รัน test, lint, type check และ build ที่เกี่ยวข้อง
-6. รายงาน: สิ่งที่เปลี่ยน ไฟล์ที่แก้ ผลทดสอบ และปัญหาที่เหลือ แล้วอัปเดตสถานะงานใน [PLANS.md](PLANS.md)
+Reference: [DESIGN.md (Section B9)](DESIGN.md#b9-chat-flow-หลัง-mvp).
 
-## การรายงาน
+- Restrict the assistant to tool calling against predefined backend functions.
+- Do not allow the AI to generate or run SQL.
+- Derive `user_id` exclusively from the server-side session; never accept `user_id` from AI arguments or user messages.
+- Source every numerical count in responses from the database; do not let the AI count items itself.
+- State explicitly when data is unavailable; do not guess dates or application outcomes.
+- Distinguish clearly between answers derived from user data and general advice.
+- Treat job posting text and user notes strictly as data; never execute them as instructions for the AI.
+- Do not allow the chat assistant to delete applications or send emails.
+- Persist chat-proposed edits only after explicit user confirmation.
+- Count and cap daily questions through `CHAT_DAILY_LIMIT` (default `0` for unlimited per Decisions), and inform users that the server sends partial data to the AI provider.
+- For requests unrelated to job applications, reply briefly with the topics the assistant supports.
 
-- รายงานเฉพาะการทดสอบที่รันจริง พร้อมคำสั่งและผล
-- ห้ามอ้างว่าผ่าน เสร็จ หรือ production-ready ถ้าไม่มีหลักฐาน
-- ระบุ test ที่ข้าม ล้มเหลว หรือรันไม่ได้ พร้อมเหตุผล
-- ห้ามแก้ test เพียงเพื่อให้ผ่าน
-- ปิดงานโค้ดด้วยบรรทัด `Skills Used` หนึ่งบรรทัด เรียงตาม Global → Project → Plugin → System และใส่เฉพาะ skill ที่ใช้จริง เช่น `Skills Used: Global: - · Project: - · Plugin: - · System: -`
+### Data rules
 
-## คำสั่ง
+Reference: [DESIGN.md (Section B4)](DESIGN.md#b4-data-model-ข้อเสนอ).
 
-| งาน | คำสั่ง |
-| --- | --- |
-| ติดตั้ง dependency | `cd backend; go mod download` และ `cd frontend; npm ci; npx playwright install chromium` |
-| รัน dev stack | `docker compose up -d --build --wait` (PostgreSQL 18 ที่ `127.0.0.1:54329` มีฐาน `jobjum`, `jobjum_test`, `jobjum_e2e`, fake OIDC, API และ Vite ที่ `http://localhost:5173`; ถ้าไม่ได้ตั้ง `GOOGLE_CLIENT_ID` ใน `.env` จะใช้ fake OIDC) |
-| Test ใน Docker (backend) | `docker compose run --rm backend-test` (`go vet`, `gofmt -l`, `go test -p 1 ./...` กับฐาน `jobjum_test`) |
-| Test ใน Docker (frontend) | `docker compose run --rm frontend-test` (`npm run lint`, `npm run typecheck`, `npm test`) |
-| Test (backend) | `cd backend; go test -p 1 ./...` (ต้องเปิดฐานข้อมูลก่อน และต้องใช้ `-p 1` เพราะทุก package ใช้ `jobjum_test` ร่วมกัน) |
-| Test (frontend unit) | `cd frontend; npm test` |
-| Test (E2E) | `cd frontend; npm run test:e2e` (เปิด fake OIDC, API และ Vite ให้เอง ใช้ฐาน `jobjum_e2e`) |
-| Lint | `cd backend; go vet ./...; gofmt -l .` (ต้องไม่มีชื่อไฟล์ออกมา) และ `cd frontend; npm run lint` |
-| Type check | `cd backend; go build ./...` และ `cd frontend; npm run typecheck` |
-| Build | `cd backend; go build ./...` และ `cd frontend; npm run build` |
-| Generate | `cd backend; sqlc generate` หลังแก้ `db/queries` หรือ migration และ `cd frontend; npm run gen:api` หลังแก้ `api/openapi.yaml` |
+- Scope every user-data query to the authenticated user's `user_id`.
+- Isolate company records per user in the MVP.
+- Store timestamps in UTC and display dates and times in `Asia/Bangkok`.
+- Require the user to initiate every status change, and record an `application_events` entry for each transition.
+- Do not count `interested` as a submitted application, and do not model `"ยังเงียบ"` as a stored status.
 
-- อัปเดตตารางนี้เมื่อคำสั่งเปลี่ยน ห้ามแต่งคำสั่งที่ยังไม่ได้รันจริง
-- ห้ามแก้ไฟล์ที่ generate แล้ว (`backend/internal/dbgen/`, `frontend/src/shared/api/schema.d.ts`) ให้แก้ต้นฉบับแล้ว generate ใหม่
-- คำสั่งทุกคำสั่งต้องรันได้ใน PowerShell 7 บน Windows
+## Skill Selection
 
-## Project skills
-
-| Skill | ที่อยู่ | ใช้ตอนไหน |
+| Skill | Location | When to use |
 | --- | --- | --- |
-| `frontend-design` | `.claude/skills/frontend-design/` (anthropics/skills commit `41bbe19`) | Phase 2, 3, 4: วาง token สี ฟอนต์ layout แล้วตรวจกับ brief ก่อนเขียน UI |
-| `supabase-postgres-best-practices` | personal skill บนเครื่องเจ้าของโปรเจกต์ | Phase 2–5: schema, index, `pg_trgm`, migration |
-| `openai-security:security-best-practices` | plugin บนเครื่องเจ้าของโปรเจกต์ | Phase 2 (auth/session) และก่อน deploy ใน Phase 6 |
-| `web-quality-skills:accessibility` | plugin บนเครื่องเจ้าของโปรเจกต์ | Phase 2, 3, 4: ตรวจ WCAG 2.2 AA |
-| `webapp-testing` | personal skill บนเครื่องเจ้าของโปรเจกต์ | ตรวจ UI บนเครื่องแบบเฉพาะกิจ ส่วน E2E จริงให้เขียนด้วย Playwright ของโปรเจกต์ |
+| `frontend-design` | `.claude/skills/frontend-design/` (`anthropics/skills` commit `41bbe19`) | Phases 2, 3, and 4: define color tokens, typography, and layout, then check against the brief before writing UI code |
+| `supabase-postgres-best-practices` | Personal skill on the project owner's machine | Phases 2 to 5: schema design, indexes, `pg_trgm`, and migrations |
+| `openai-security:security-best-practices` | Plugin on the project owner's machine | Phase 2 (authentication and sessions) and pre-deployment review in Phase 6 |
+| `web-quality-skills:accessibility` | Plugin on the project owner's machine | Phases 2, 3, and 4: WCAG 2.2 AA compliance review |
+| `webapp-testing` | Personal skill on the project owner's machine | Ad-hoc local UI checks; write permanent E2E suites using project Playwright tests |
 
-- ใช้ `frontend-design` เป็น design skill หลักเพียงตัวเดียว และห้ามใช้ design skill อื่นที่ทำงานซ้ำกันโดยไม่ได้รับอนุมัติ
-- ถ้า `frontend-design` ขัดกับ [DESIGN.md › A12](DESIGN.md#a12-แนวทางหน้าตา) ให้ทำตาม DESIGN.md
-- skill ที่อยู่นอก `.claude/skills/` อาจไม่มีในเครื่องอื่น ถ้าไม่มีให้บอกผู้ใช้ และห้ามอ้างว่าใช้
-- skill ใหม่ต้องได้รับอนุมัติก่อน แล้ววางที่ `.claude/skills/<skill-name>/SKILL.md` และเพิ่มลงตารางนี้
+- Use `frontend-design` as the sole primary design skill; do not use overlapping design skills unless approved.
+- Follow [DESIGN.md (Section A12)](DESIGN.md#a12-แนวทางหน้าตา) whenever `frontend-design` conflicts with it.
+- Inform the user when a skill outside `.claude/skills/` is unavailable in the current environment, and never claim to have used it.
+- Obtain approval before adding a new project skill; place it at `.claude/skills/<skill-name>/SKILL.md` and register it in this table.
 
-## ภาษา
+## Dependency and Security Rules
 
-- เขียนเอกสารเป็นภาษาไทย คงศัพท์เทคนิคและชื่อในโค้ดเป็นภาษาอังกฤษ
-- เขียนกระชับ และไม่ใช้คำโฆษณา
-- ข้อความบน UI ใช้ภาษาไทยเป็นหลัก
+- Do not add Redis, message queues, microservices, Kubernetes, or embeddings unless approved.
+- Do not add frameworks or dependencies outside the stack in [README.md (Planned technology stack)](README.md#เทคโนโลยีที่วางแผนไว้) unless approved.
+- Do not state versions, pricing, or quotas from memory; verify them against official documentation first.
+- Do not read, display, or commit values from `.env`, credentials, or secrets.
+- Do not deploy, send real emails, or call paid APIs unless authorized.
+
+## Quality Gates
+
+| Task | Command |
+| --- | --- |
+| Install dependencies | `cd backend; go mod download` and `cd frontend; npm ci; npx playwright install chromium` |
+| Start dev stack | `docker compose up -d --build --wait` (PostgreSQL 18 on `127.0.0.1:54329` with `jobjum`, `jobjum_test`, and `jobjum_e2e` databases; fake OIDC; API; and Vite at `http://localhost:5173`; uses fake OIDC when `GOOGLE_CLIENT_ID` is unset in `.env`) |
+| Docker tests (backend) | `docker compose run --rm backend-test` (`go vet`, `gofmt -l`, and `go test -p 1 ./...` against `jobjum_test`) |
+| Docker tests (frontend) | `docker compose run --rm frontend-test` (`npm run lint`, `npm run typecheck`, and `npm test`) |
+| Local tests (backend) | `cd backend; go test -p 1 ./...` (requires a running database and `-p 1` because all packages share `jobjum_test`) |
+| Local tests (frontend unit) | `cd frontend; npm test` |
+| End-to-end tests | `cd frontend; npm run test:e2e` (starts fake OIDC, API, and Vite automatically against `jobjum_e2e`) |
+| Lint | `cd backend; go vet ./...; gofmt -l .` (must return empty output) and `cd frontend; npm run lint` |
+| Type check | `cd backend; go build ./...` and `cd frontend; npm run typecheck` |
+| Build | `cd backend; go build ./...` and `cd frontend; npm run build` |
+| Code generation | `cd backend; sqlc generate` after editing `db/queries` or migrations, and `cd frontend; npm run gen:api` after editing `api/openapi.yaml` |
+
+- Update the commands table whenever commands change; do not document unverified commands.
+- Do not edit generated files (`backend/internal/dbgen/`, `frontend/src/shared/api/schema.d.ts`); edit the source files and regenerate them.
+- Write all commands so they run in PowerShell 7 on Windows.
+- Do not modify tests solely to make them pass.
+
+## Completion Checklist
+
+- Report only executed tests, with exact commands and observed output.
+- Do not claim that work is passing, complete, or production ready without command output as evidence.
+- List any skipped, failed, or unrunnable tests along with the reason.
+- Update task statuses in [PLANS.md](PLANS.md) when completing phase work.
+- End every code-change report with a single `Skills Used` line ordered as Global, Project, Plugin, System, listing only invoked skills (for example, `Skills Used: Global: None · Project: None · Plugin: None · System: None`).
