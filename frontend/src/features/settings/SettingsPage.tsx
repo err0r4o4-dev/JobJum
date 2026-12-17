@@ -17,14 +17,6 @@ export function SettingsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight text-text sm:text-3xl">{t("settings.title")}</h1>
-        <div aria-live="polite" className="min-h-5 text-sm">
-          {update.isError ? <span className="font-medium text-danger">{t("common.saveFailed")}</span> : null}
-          {update.isSuccess ? (
-            <span className="inline-flex items-center rounded-full border border-border bg-surface/85 px-3 py-1 text-xs font-medium text-text-muted">
-              {t("settings.saved")}
-            </span>
-          ) : null}
-        </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[20rem_1fr] lg:items-start">

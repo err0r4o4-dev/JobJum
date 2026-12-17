@@ -1,4 +1,7 @@
+import type { DuplicateCheckRequest, DuplicateCheckResult } from "@/features/duplicate-check/api";
+
 const INTERACTIVE_ROW_SELECTOR = 'a, button, input, select, textarea, [role="menuitem"], [role="menu"]';
+const HTTP_URL_RE = /^https?:\/\/.+/i;
 
 export function shouldNavigateRowClick(event: {
   target: unknown;
@@ -16,6 +19,39 @@ export function shouldNavigateRowClick(event: {
   }
   if (typeof window !== "undefined" && window.getSelection?.()?.toString()) {
     return false;
+  }
+  return true;
+}
+
+export function buildPassiveDuplicateRequest(input: {
+  companyName?: string;
+  url?: string;
+}): DuplicateCheckRequest | null {
+  const companyName = input.companyName?.trim() ?? "";
+  const url = input.url?.trim() ?? "";
+  if (url && HTTP_URL_RE.test(url)) {
+    return {
+      query: url,
+      companyName: companyName || null,
+    };
+  }
+  if (companyName.length >= 2) {
+    return {
+      query: companyName,
+      companyName: null,
+    };
+  }
+  return null;
+}
+
+export function shouldShowPassiveWarning(
+  result: DuplicateCheckResult | undefined,
+  dismissedSimilar: boolean,
+): boolean {
+  if (!result) return false;
+  if (result.outcome === "not_found") return false;
+  if (result.outcome === "similar") {
+    return !dismissedSimilar && result.candidates.length > 0;
   }
   return true;
 }
