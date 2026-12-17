@@ -4,6 +4,10 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 
+. "$PSScriptRoot/env.ps1"
+$loaded = Import-DotEnv -Path "$root/.env"
+if ($loaded.Count -gt 0) { Write-Host "โหลดจาก .env: $($loaded -join ', ')" }
+
 docker compose -f "$root/docker-compose.yml" up -d --wait db | Out-Null
 
 if (-not $env:DATABASE_URL) {
@@ -19,6 +23,13 @@ if (-not $env:GOOGLE_CLIENT_ID) {
     $env:GOOGLE_CLIENT_ID = "jobjum-dev"
     $env:GOOGLE_CLIENT_SECRET = "jobjum-dev-secret"
     $procs += Start-Process go -ArgumentList "run", "./cmd/fakeoidc" -WorkingDirectory "$root/backend" -NoNewWindow -PassThru
+}
+elseif (-not $env:GOOGLE_CLIENT_SECRET) {
+    throw "ตั้ง GOOGLE_CLIENT_ID แล้วแต่ไม่มี GOOGLE_CLIENT_SECRET (ดู .env.example)"
+}
+else {
+    $issuer = if ($env:OIDC_ISSUER) { $env:OIDC_ISSUER } else { "https://accounts.google.com" }
+    Write-Host "ใช้ OIDC provider: $issuer"
 }
 $procs += Start-Process go -ArgumentList "run", "./cmd/api" -WorkingDirectory "$root/backend" -NoNewWindow -PassThru
 

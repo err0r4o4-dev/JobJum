@@ -77,6 +77,8 @@ pwsh ./scripts/dev.ps1
 
 Google OAuth client ต้องตั้ง redirect URI เป็น `<APP_BASE_URL>/api/auth/google/callback`
 
+บนเครื่อง ให้คัดลอก `.env.example` เป็น `.env` แล้วใส่ `GOOGLE_CLIENT_ID` กับ `GOOGLE_CLIENT_SECRET` จากนั้น `scripts/dev.ps1` จะโหลดค่าให้เอง ค่าที่ตั้งไว้ใน shell อยู่แล้วจะไม่ถูกเขียนทับ
+
 ## เอกสาร
 
 | ไฟล์ | เนื้อหา |
