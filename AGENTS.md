@@ -106,8 +106,9 @@
 | งาน | คำสั่ง |
 | --- | --- |
 | ติดตั้ง dependency | `cd backend; go mod download` และ `cd frontend; npm ci; npx playwright install chromium` |
-| ฐานข้อมูลบนเครื่อง | `docker compose up -d --wait` (PostgreSQL 18 ที่ `127.0.0.1:54329` มีฐาน `jobjum`, `jobjum_test`, `jobjum_e2e`) |
-| รัน dev server | `pwsh ./scripts/dev.ps1` (ถ้าไม่ได้ตั้ง `GOOGLE_CLIENT_ID` จะใช้ fake OIDC provider) |
+| รัน dev stack | `docker compose up -d --build --wait` (PostgreSQL 18 ที่ `127.0.0.1:54329` มีฐาน `jobjum`, `jobjum_test`, `jobjum_e2e`, fake OIDC, API และ Vite ที่ `http://localhost:5173`; ถ้าไม่ได้ตั้ง `GOOGLE_CLIENT_ID` ใน `.env` จะใช้ fake OIDC) |
+| Test ใน Docker (backend) | `docker compose run --rm backend-test` (`go vet`, `gofmt -l`, `go test -p 1 ./...` กับฐาน `jobjum_test`) |
+| Test ใน Docker (frontend) | `docker compose run --rm frontend-test` (`npm run lint`, `npm run typecheck`, `npm test`) |
 | Test (backend) | `cd backend; go test -p 1 ./...` (ต้องเปิดฐานข้อมูลก่อน และต้องใช้ `-p 1` เพราะทุก package ใช้ `jobjum_test` ร่วมกัน) |
 | Test (frontend unit) | `cd frontend; npm test` |
 | Test (E2E) | `cd frontend; npm run test:e2e` (เปิด fake OIDC, API และ Vite ให้เอง ใช้ฐาน `jobjum_e2e`) |
