@@ -12,6 +12,38 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const createEmailUser = `-- name: CreateEmailUser :one
+INSERT INTO users (name, email, password_hash)
+VALUES ($1, $2, $3)
+RETURNING id, google_sub, name, email, picture_url, default_job_types, onboarded, locale, email_notifications_enabled, created_at, updated_at, password_hash
+`
+
+type CreateEmailUserParams struct {
+	Name         string
+	Email        string
+	PasswordHash *string
+}
+
+func (q *Queries) CreateEmailUser(ctx context.Context, arg CreateEmailUserParams) (User, error) {
+	row := q.db.QueryRow(ctx, createEmailUser, arg.Name, arg.Email, arg.PasswordHash)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.GoogleSub,
+		&i.Name,
+		&i.Email,
+		&i.PictureUrl,
+		&i.DefaultJobTypes,
+		&i.Onboarded,
+		&i.Locale,
+		&i.EmailNotificationsEnabled,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PasswordHash,
+	)
+	return i, err
+}
+
 const createOAuthFlow = `-- name: CreateOAuthFlow :exec
 INSERT INTO oauth_flows (state_hash, nonce, code_verifier, expires_at)
 VALUES ($1, $2, $3, $4)
@@ -31,6 +63,22 @@ func (q *Queries) CreateOAuthFlow(ctx context.Context, arg CreateOAuthFlowParams
 		arg.CodeVerifier,
 		arg.ExpiresAt,
 	)
+	return err
+}
+
+const createPasswordResetToken = `-- name: CreatePasswordResetToken :exec
+INSERT INTO password_reset_tokens (token_hash, user_id, expires_at)
+VALUES ($1, $2, $3)
+`
+
+type CreatePasswordResetTokenParams struct {
+	TokenHash []byte
+	UserID    pgtype.UUID
+	ExpiresAt time.Time
+}
+
+func (q *Queries) CreatePasswordResetToken(ctx context.Context, arg CreatePasswordResetTokenParams) error {
+	_, err := q.db.Exec(ctx, createPasswordResetToken, arg.TokenHash, arg.UserID, arg.ExpiresAt)
 	return err
 }
 
@@ -59,6 +107,15 @@ func (q *Queries) DeleteExpiredOAuthFlows(ctx context.Context) error {
 	return err
 }
 
+const deleteExpiredPasswordResetTokens = `-- name: DeleteExpiredPasswordResetTokens :exec
+DELETE FROM password_reset_tokens WHERE expires_at <= now()
+`
+
+func (q *Queries) DeleteExpiredPasswordResetTokens(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, deleteExpiredPasswordResetTokens)
+	return err
+}
+
 const deleteExpiredSessions = `-- name: DeleteExpiredSessions :exec
 DELETE FROM sessions WHERE expires_at <= now()
 `
@@ -68,12 +125,30 @@ func (q *Queries) DeleteExpiredSessions(ctx context.Context) error {
 	return err
 }
 
+const deletePasswordResetTokensByUserID = `-- name: DeletePasswordResetTokensByUserID :exec
+DELETE FROM password_reset_tokens WHERE user_id = $1
+`
+
+func (q *Queries) DeletePasswordResetTokensByUserID(ctx context.Context, userID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deletePasswordResetTokensByUserID, userID)
+	return err
+}
+
 const deleteSession = `-- name: DeleteSession :exec
 DELETE FROM sessions WHERE token_hash = $1
 `
 
 func (q *Queries) DeleteSession(ctx context.Context, tokenHash []byte) error {
 	_, err := q.db.Exec(ctx, deleteSession, tokenHash)
+	return err
+}
+
+const deleteSessionsByUserID = `-- name: DeleteSessionsByUserID :exec
+DELETE FROM sessions WHERE user_id = $1
+`
+
+func (q *Queries) DeleteSessionsByUserID(ctx context.Context, userID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteSessionsByUserID, userID)
 	return err
 }
 
@@ -90,7 +165,7 @@ func (q *Queries) GetSessionUserID(ctx context.Context, tokenHash []byte) (pgtyp
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, google_sub, name, email, picture_url, default_job_types, onboarded, locale, email_notifications_enabled, created_at, updated_at FROM users WHERE id = $1
+SELECT id, google_sub, name, email, picture_url, default_job_types, onboarded, locale, email_notifications_enabled, created_at, updated_at, password_hash FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id pgtype.UUID) (User, error) {
@@ -108,6 +183,31 @@ func (q *Queries) GetUser(ctx context.Context, id pgtype.UUID) (User, error) {
 		&i.EmailNotificationsEnabled,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PasswordHash,
+	)
+	return i, err
+}
+
+const getUserByEmail = `-- name: GetUserByEmail :one
+SELECT id, google_sub, name, email, picture_url, default_job_types, onboarded, locale, email_notifications_enabled, created_at, updated_at, password_hash FROM users WHERE lower(email) = lower($1)
+`
+
+func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByEmail, email)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.GoogleSub,
+		&i.Name,
+		&i.Email,
+		&i.PictureUrl,
+		&i.DefaultJobTypes,
+		&i.Onboarded,
+		&i.Locale,
+		&i.EmailNotificationsEnabled,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PasswordHash,
 	)
 	return i, err
 }
@@ -131,6 +231,41 @@ func (q *Queries) TakeOAuthFlow(ctx context.Context, stateHash []byte) (TakeOAut
 	return i, err
 }
 
+const takePasswordResetToken = `-- name: TakePasswordResetToken :one
+DELETE FROM password_reset_tokens
+WHERE token_hash = $1
+RETURNING user_id, expires_at
+`
+
+type TakePasswordResetTokenRow struct {
+	UserID    pgtype.UUID
+	ExpiresAt time.Time
+}
+
+func (q *Queries) TakePasswordResetToken(ctx context.Context, tokenHash []byte) (TakePasswordResetTokenRow, error) {
+	row := q.db.QueryRow(ctx, takePasswordResetToken, tokenHash)
+	var i TakePasswordResetTokenRow
+	err := row.Scan(&i.UserID, &i.ExpiresAt)
+	return i, err
+}
+
+const updateUserPassword = `-- name: UpdateUserPassword :exec
+UPDATE users
+SET password_hash = $1,
+    updated_at = now()
+WHERE id = $2
+`
+
+type UpdateUserPasswordParams struct {
+	PasswordHash *string
+	ID           pgtype.UUID
+}
+
+func (q *Queries) UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error {
+	_, err := q.db.Exec(ctx, updateUserPassword, arg.PasswordHash, arg.ID)
+	return err
+}
+
 const updateUserSettings = `-- name: UpdateUserSettings :one
 UPDATE users
 SET default_job_types = coalesce($1::text[], default_job_types),
@@ -139,7 +274,7 @@ SET default_job_types = coalesce($1::text[], default_job_types),
     onboarded = coalesce($4::boolean, onboarded),
     updated_at = now()
 WHERE id = $5
-RETURNING id, google_sub, name, email, picture_url, default_job_types, onboarded, locale, email_notifications_enabled, created_at, updated_at
+RETURNING id, google_sub, name, email, picture_url, default_job_types, onboarded, locale, email_notifications_enabled, created_at, updated_at, password_hash
 `
 
 type UpdateUserSettingsParams struct {
@@ -171,6 +306,7 @@ func (q *Queries) UpdateUserSettings(ctx context.Context, arg UpdateUserSettings
 		&i.EmailNotificationsEnabled,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PasswordHash,
 	)
 	return i, err
 }
@@ -183,11 +319,11 @@ SET name = EXCLUDED.name,
     email = EXCLUDED.email,
     picture_url = EXCLUDED.picture_url,
     updated_at = now()
-RETURNING id, google_sub, name, email, picture_url, default_job_types, onboarded, locale, email_notifications_enabled, created_at, updated_at
+RETURNING id, google_sub, name, email, picture_url, default_job_types, onboarded, locale, email_notifications_enabled, created_at, updated_at, password_hash
 `
 
 type UpsertUserByGoogleSubParams struct {
-	GoogleSub  string
+	GoogleSub  *string
 	Name       string
 	Email      string
 	PictureUrl string
@@ -213,6 +349,7 @@ func (q *Queries) UpsertUserByGoogleSub(ctx context.Context, arg UpsertUserByGoo
 		&i.EmailNotificationsEnabled,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PasswordHash,
 	)
 	return i, err
 }

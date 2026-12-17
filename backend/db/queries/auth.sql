@@ -8,8 +8,22 @@ SET name = EXCLUDED.name,
     updated_at = now()
 RETURNING *;
 
+-- name: CreateEmailUser :one
+INSERT INTO users (name, email, password_hash)
+VALUES (@name, @email, @password_hash)
+RETURNING *;
+
+-- name: GetUserByEmail :one
+SELECT * FROM users WHERE lower(email) = lower(@email);
+
 -- name: GetUser :one
 SELECT * FROM users WHERE id = @id;
+
+-- name: UpdateUserPassword :exec
+UPDATE users
+SET password_hash = @password_hash,
+    updated_at = now()
+WHERE id = @id;
 
 -- name: UpdateUserSettings :one
 UPDATE users
@@ -32,8 +46,26 @@ WHERE token_hash = @token_hash AND expires_at > now();
 -- name: DeleteSession :exec
 DELETE FROM sessions WHERE token_hash = @token_hash;
 
+-- name: DeleteSessionsByUserID :exec
+DELETE FROM sessions WHERE user_id = @user_id;
+
 -- name: DeleteExpiredSessions :exec
 DELETE FROM sessions WHERE expires_at <= now();
+
+-- name: CreatePasswordResetToken :exec
+INSERT INTO password_reset_tokens (token_hash, user_id, expires_at)
+VALUES (@token_hash, @user_id, @expires_at);
+
+-- name: DeletePasswordResetTokensByUserID :exec
+DELETE FROM password_reset_tokens WHERE user_id = @user_id;
+
+-- name: TakePasswordResetToken :one
+DELETE FROM password_reset_tokens
+WHERE token_hash = @token_hash
+RETURNING user_id, expires_at;
+
+-- name: DeleteExpiredPasswordResetTokens :exec
+DELETE FROM password_reset_tokens WHERE expires_at <= now();
 
 -- name: CreateOAuthFlow :exec
 INSERT INTO oauth_flows (state_hash, nonce, code_verifier, expires_at)

@@ -10,28 +10,49 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v5"
 
 	"jobjum/backend/internal/dbgen"
+	"jobjum/backend/internal/platform/httpx"
 )
 
 const (
 	SessionCookieName = "jj_session"
 	FlowCookieName    = "jj_oauth_state"
 	userIDKey         = "auth.user_id"
+
+	defaultShortSessionTTL = 24 * time.Hour
+	defaultResetTokenTTL   = 30 * time.Minute
 )
 
 // Config ของ auth
 type Config struct {
-	BaseURL      string // origin ของ frontend เช่น http://localhost:5173
-	CookieSecure bool   // เปิดเฉพาะเมื่อรันบน HTTPS
-	SessionTTL   time.Duration
-	FlowTTL      time.Duration
+	BaseURL         string // origin ของ frontend เช่น http://localhost:5173
+	CookieSecure    bool   // เปิดเฉพาะเมื่อรันบน HTTPS
+	SessionTTL      time.Duration
+	ShortSessionTTL time.Duration
+	FlowTTL         time.Duration
+	ResetTokenTTL   time.Duration
+}
+
+// ResetEmail คือข้อมูลสำหรับส่งลิงก์รีเซ็ตรหัสผ่าน
+type ResetEmail struct {
+	To       string
+	Locale   string
+	ResetURL string
+}
+
+// ResetMailer ส่งอีเมลรีเซ็ตรหัสผ่าน
+type ResetMailer interface {
+	SendPasswordReset(ctx context.Context, msg ResetEmail) error
 }
 
 // Exchanger แยกส่วนที่คุยกับ token endpoint ของ Google ออกมาเพื่อให้ test แทนได้
@@ -42,10 +63,11 @@ type Exchanger interface {
 
 // Handler ของ endpoint auth
 type Handler struct {
-	q        *dbgen.Queries
-	ex       Exchanger
-	verifier *oidc.IDTokenVerifier
-	cfg      Config
+	q           *dbgen.Queries
+	ex          Exchanger
+	verifier    *oidc.IDTokenVerifier
+	cfg         Config
+	resetMailer ResetMailer
 }
 
 // NewHandler สร้าง Handler
@@ -53,10 +75,19 @@ func NewHandler(q *dbgen.Queries, ex Exchanger, verifier *oidc.IDTokenVerifier, 
 	return &Handler{q: q, ex: ex, verifier: verifier, cfg: cfg}
 }
 
+// SetResetMailer ตั้งค่าผู้ส่งอีเมลรีเซ็ตรหัสผ่าน
+func (h *Handler) SetResetMailer(m ResetMailer) {
+	h.resetMailer = m
+}
+
 // Register ผูก route ของ auth ใต้ group /api และใส่ loginMW (เช่น rate limit) ให้ route login
 func (h *Handler) Register(g *echo.Group, loginMW ...echo.MiddlewareFunc) {
 	g.GET("/auth/google/start", h.start, loginMW...)
 	g.GET("/auth/google/callback", h.callback, loginMW...)
+	g.POST("/auth/register", h.register, loginMW...)
+	g.POST("/auth/login", h.loginWithPassword, loginMW...)
+	g.POST("/auth/forgot-password", h.forgotPassword, loginMW...)
+	g.POST("/auth/reset-password", h.resetPassword, loginMW...)
 	g.POST("/auth/logout", h.logout)
 }
 
@@ -102,28 +133,14 @@ func (h *Handler) callback(c *echo.Context) error {
 	userID, err := h.completeLogin(c)
 	if err != nil {
 		slog.WarnContext(ctx, "login failed", "reason", err.Error())
+		if errors.Is(err, errEmailExists) {
+			return c.Redirect(http.StatusFound, h.cfg.BaseURL+"/login?error=email_exists")
+		}
 		return c.Redirect(http.StatusFound, h.cfg.BaseURL+"/login?error=1")
 	}
-	token, err := randomToken()
-	if err != nil {
+	if err := h.createSessionAndSetCookie(c, userID, true); err != nil {
 		return err
 	}
-	expires := time.Now().Add(h.cfg.SessionTTL)
-	if err := h.q.CreateSession(ctx, dbgen.CreateSessionParams{
-		UserID: userID, TokenHash: hashToken(token), ExpiresAt: expires,
-	}); err != nil {
-		return err
-	}
-	c.SetCookie(&http.Cookie{
-		Name:     SessionCookieName,
-		Value:    token,
-		Path:     "/",
-		Expires:  expires,
-		MaxAge:   int(h.cfg.SessionTTL.Seconds()),
-		HttpOnly: true,
-		Secure:   h.cfg.CookieSecure,
-		SameSite: http.SameSiteLaxMode,
-	})
 	return c.Redirect(http.StatusFound, h.cfg.BaseURL+"/app")
 }
 
@@ -132,6 +149,7 @@ var (
 	errFlowNotFound    = errors.New("oauth flow not found or expired")
 	errNonceMismatch   = errors.New("nonce mismatch")
 	errEmailUnverified = errors.New("email not verified")
+	errEmailExists     = errors.New("email already registered")
 )
 
 type idClaims struct {
@@ -175,13 +193,266 @@ func (h *Handler) completeLogin(c *echo.Context) (pgtype.UUID, error) {
 	if !claims.EmailVerified || claims.Email == "" {
 		return pgtype.UUID{}, errEmailUnverified
 	}
+	sub := tok.Subject
 	user, err := h.q.UpsertUserByGoogleSub(ctx, dbgen.UpsertUserByGoogleSubParams{
-		GoogleSub: tok.Subject, Name: claims.Name, Email: claims.Email, PictureUrl: claims.Picture,
+		GoogleSub: &sub, Name: claims.Name, Email: strings.ToLower(strings.TrimSpace(claims.Email)), PictureUrl: claims.Picture,
 	})
 	if err != nil {
+		if isUniqueViolation(err) {
+			return pgtype.UUID{}, errEmailExists
+		}
 		return pgtype.UUID{}, err
 	}
 	return user.ID, nil
+}
+
+type authUserResponse struct {
+	ID                        string   `json:"id"`
+	Name                      string   `json:"name"`
+	Email                     string   `json:"email"`
+	PictureURL                string   `json:"pictureUrl"`
+	DefaultJobTypes           []string `json:"defaultJobTypes"`
+	Locale                    string   `json:"locale"`
+	EmailNotificationsEnabled bool     `json:"emailNotificationsEnabled"`
+	Onboarded                 bool     `json:"onboarded"`
+}
+
+func toAuthUser(u dbgen.User) authUserResponse {
+	jt := u.DefaultJobTypes
+	if jt == nil {
+		jt = []string{}
+	}
+	return authUserResponse{
+		ID:                        httpx.UUIDString(u.ID),
+		Name:                      u.Name,
+		Email:                     u.Email,
+		PictureURL:                u.PictureUrl,
+		DefaultJobTypes:           jt,
+		Locale:                    u.Locale,
+		EmailNotificationsEnabled: u.EmailNotificationsEnabled,
+		Onboarded:                 u.Onboarded,
+	}
+}
+
+type registerRequest struct {
+	Name       string `json:"name"`
+	Email      string `json:"email"`
+	Password   string `json:"password"`
+	RememberMe *bool  `json:"rememberMe"`
+}
+
+func (h *Handler) register(c *echo.Context) error {
+	var req registerRequest
+	if err := httpx.DecodeJSON(c, &req); err != nil {
+		return err
+	}
+	email, ok := normalizeEmail(req.Email)
+	if !ok {
+		return httpx.BadRequest("invalid email")
+	}
+	if !validatePassword(req.Password) {
+		return httpx.BadRequest("password must be 8-128 characters")
+	}
+	name := strings.TrimSpace(req.Name)
+	if len([]rune(name)) > maxNameLength {
+		return httpx.BadRequest("name is too long")
+	}
+	if name == "" {
+		if at := strings.Index(email, "@"); at > 0 {
+			name = email[:at]
+		}
+	}
+	hash, err := HashPassword(req.Password)
+	if err != nil {
+		return err
+	}
+	u, err := h.q.CreateEmailUser(c.Request().Context(), dbgen.CreateEmailUserParams{
+		Name:         name,
+		Email:        email,
+		PasswordHash: &hash,
+	})
+	if err != nil {
+		if isUniqueViolation(err) {
+			return echo.NewHTTPError(http.StatusConflict, "email already registered")
+		}
+		return err
+	}
+	remember := true
+	if req.RememberMe != nil {
+		remember = *req.RememberMe
+	}
+	if err := h.createSessionAndSetCookie(c, u.ID, remember); err != nil {
+		return err
+	}
+	return c.JSON(http.StatusCreated, toAuthUser(u))
+}
+
+type loginRequest struct {
+	Email      string `json:"email"`
+	Password   string `json:"password"`
+	RememberMe *bool  `json:"rememberMe"`
+}
+
+func (h *Handler) loginWithPassword(c *echo.Context) error {
+	var req loginRequest
+	if err := httpx.DecodeJSON(c, &req); err != nil {
+		return err
+	}
+	email, ok := normalizeEmail(req.Email)
+	if !ok || req.Password == "" || len(req.Password) > maxPasswordLength {
+		VerifyPassword(req.Password, dummyPasswordHash)
+		return echo.NewHTTPError(http.StatusUnauthorized, "invalid credentials")
+	}
+	u, err := h.q.GetUserByEmail(c.Request().Context(), email)
+	if errors.Is(err, pgx.ErrNoRows) {
+		VerifyPassword(req.Password, dummyPasswordHash)
+		return echo.NewHTTPError(http.StatusUnauthorized, "invalid credentials")
+	}
+	if err != nil {
+		return err
+	}
+	if u.PasswordHash == nil || *u.PasswordHash == "" {
+		VerifyPassword(req.Password, dummyPasswordHash)
+		return echo.NewHTTPError(http.StatusUnauthorized, "invalid credentials")
+	}
+	if !VerifyPassword(req.Password, *u.PasswordHash) {
+		return echo.NewHTTPError(http.StatusUnauthorized, "invalid credentials")
+	}
+	remember := true
+	if req.RememberMe != nil {
+		remember = *req.RememberMe
+	}
+	if err := h.createSessionAndSetCookie(c, u.ID, remember); err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, toAuthUser(u))
+}
+
+type forgotPasswordRequest struct {
+	Email string `json:"email"`
+}
+
+func (h *Handler) forgotPassword(c *echo.Context) error {
+	var req forgotPasswordRequest
+	if err := httpx.DecodeJSON(c, &req); err != nil {
+		return err
+	}
+	email, ok := normalizeEmail(req.Email)
+	if !ok {
+		return httpx.BadRequest("invalid email")
+	}
+	ctx := c.Request().Context()
+	_ = h.q.DeleteExpiredPasswordResetTokens(ctx)
+	u, err := h.q.GetUserByEmail(ctx, email)
+	if err == nil && u.PasswordHash != nil && *u.PasswordHash != "" && h.resetMailer != nil {
+		token, err := randomToken()
+		if err != nil {
+			return err
+		}
+		ttl := h.cfg.ResetTokenTTL
+		if ttl <= 0 {
+			ttl = defaultResetTokenTTL
+		}
+		if err := h.q.DeletePasswordResetTokensByUserID(ctx, u.ID); err != nil {
+			return err
+		}
+		if err := h.q.CreatePasswordResetToken(ctx, dbgen.CreatePasswordResetTokenParams{
+			TokenHash: hashToken(token),
+			UserID:    u.ID,
+			ExpiresAt: time.Now().Add(ttl),
+		}); err != nil {
+			return err
+		}
+		resetURL := strings.TrimRight(h.cfg.BaseURL, "/") + "/login?mode=reset&token=" + url.QueryEscape(token)
+		if err := h.resetMailer.SendPasswordReset(ctx, ResetEmail{
+			To:       u.Email,
+			Locale:   u.Locale,
+			ResetURL: resetURL,
+		}); err != nil {
+			slog.WarnContext(ctx, "password reset email failed", "err", err)
+		}
+	}
+	return c.JSON(http.StatusOK, map[string]bool{"ok": true})
+}
+
+type resetPasswordRequest struct {
+	Token    string `json:"token"`
+	Password string `json:"password"`
+}
+
+func (h *Handler) resetPassword(c *echo.Context) error {
+	var req resetPasswordRequest
+	if err := httpx.DecodeJSON(c, &req); err != nil {
+		return err
+	}
+	token := strings.TrimSpace(req.Token)
+	if token == "" {
+		return httpx.BadRequest("invalid or expired reset token")
+	}
+	if !validatePassword(req.Password) {
+		return httpx.BadRequest("password must be 8-128 characters")
+	}
+	ctx := c.Request().Context()
+	row, err := h.q.TakePasswordResetToken(ctx, hashToken(token))
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && time.Now().After(row.ExpiresAt)) {
+		return httpx.BadRequest("invalid or expired reset token")
+	}
+	if err != nil {
+		return err
+	}
+	hash, err := HashPassword(req.Password)
+	if err != nil {
+		return err
+	}
+	if err := h.q.UpdateUserPassword(ctx, dbgen.UpdateUserPasswordParams{
+		ID:           row.UserID,
+		PasswordHash: &hash,
+	}); err != nil {
+		return err
+	}
+	if err := h.q.DeleteSessionsByUserID(ctx, row.UserID); err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (h *Handler) createSessionAndSetCookie(c *echo.Context, userID pgtype.UUID, rememberMe bool) error {
+	token, err := randomToken()
+	if err != nil {
+		return err
+	}
+	ttl := h.cfg.SessionTTL
+	if !rememberMe {
+		ttl = h.cfg.ShortSessionTTL
+		if ttl <= 0 {
+			ttl = defaultShortSessionTTL
+		}
+	}
+	expires := time.Now().Add(ttl)
+	if err := h.q.CreateSession(c.Request().Context(), dbgen.CreateSessionParams{
+		UserID: userID, TokenHash: hashToken(token), ExpiresAt: expires,
+	}); err != nil {
+		return err
+	}
+	cookie := &http.Cookie{
+		Name:     SessionCookieName,
+		Value:    token,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   h.cfg.CookieSecure,
+		SameSite: http.SameSiteLaxMode,
+	}
+	if rememberMe {
+		cookie.Expires = expires
+		cookie.MaxAge = int(ttl.Seconds())
+	}
+	c.SetCookie(cookie)
+	return nil
+}
+
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
 func (h *Handler) logout(c *echo.Context) error {

@@ -31,6 +31,76 @@ paths:
       responses:
         "302":
           description: Redirect
+  /auth/register:
+    post:
+      security: []
+      summary: สมัครสมาชิกด้วยอีเมลและรหัสผ่าน แล้วตั้ง session cookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterRequest" }
+      responses:
+        "201":
+          description: สร้างบัญชีและเข้าสู่ระบบแล้ว
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /auth/login:
+    post:
+      security: []
+      summary: เข้าสู่ระบบด้วยอีเมลและรหัสผ่าน แล้วตั้ง session cookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: เข้าสู่ระบบสำเร็จ
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /auth/forgot-password:
+    post:
+      security: []
+      summary: ขอรับลิงก์รีเซ็ตรหัสผ่านทางอีเมล (ตอบ 200 เสมอเพื่อไม่เปิดเผยว่ามีอีเมลในระบบหรือไม่)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ForgotPasswordRequest" }
+      responses:
+        "200":
+          description: รับคำขอแล้ว
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+        "400": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /auth/reset-password:
+    post:
+      security: []
+      summary: ตั้งรหัสผ่านใหม่ด้วย token แบบใช้ครั้งเดียวและยกเลิก session เดิมทั้งหมด
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResetPasswordRequest" }
+      responses:
+        "200":
+          description: เปลี่ยนรหัสผ่านแล้ว
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+        "400": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
   /auth/logout:
     post:
       summary: ลบ session
@@ -383,6 +453,41 @@ components:
       properties:
         error: { type: string }
         message: { type: string }
+    OkResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8, maxLength: 128 }
+        rememberMe: { type: boolean }
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, maxLength: 128 }
+        rememberMe: { type: boolean }
+    ForgotPasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email: { type: string, format: email }
+    ResetPasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [token, password]
+      properties:
+        token: { type: string }
+        password: { type: string, minLength: 8, maxLength: 128 }
     JobType:
       type: string
       enum: [internship, full_time, part_time, contract]

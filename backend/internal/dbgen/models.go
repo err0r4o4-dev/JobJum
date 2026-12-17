@@ -101,6 +101,13 @@ type OauthFlow struct {
 	CreatedAt    time.Time
 }
 
+type PasswordResetToken struct {
+	TokenHash []byte
+	UserID    pgtype.UUID
+	ExpiresAt time.Time
+	CreatedAt time.Time
+}
+
 type Session struct {
 	ID        pgtype.UUID
 	UserID    pgtype.UUID
@@ -111,7 +118,7 @@ type Session struct {
 
 type User struct {
 	ID                        pgtype.UUID
-	GoogleSub                 string
+	GoogleSub                 *string
 	Name                      string
 	Email                     string
 	PictureUrl                string
@@ -121,4 +128,5 @@ type User struct {
 	EmailNotificationsEnabled bool
 	CreatedAt                 time.Time
 	UpdatedAt                 time.Time
+	PasswordHash              *string
 }

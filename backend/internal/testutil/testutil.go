@@ -63,7 +63,7 @@ END $$;`)
 func CreateUser(t *testing.T, q *dbgen.Queries, sub string) dbgen.User {
 	t.Helper()
 	u, err := q.UpsertUserByGoogleSub(context.Background(), dbgen.UpsertUserByGoogleSubParams{
-		GoogleSub: sub, Name: "User " + sub, Email: sub + "@example.com",
+		GoogleSub: &sub, Name: "User " + sub, Email: sub + "@example.com",
 	})
 	if err != nil {
 		t.Fatalf("create user: %v", err)

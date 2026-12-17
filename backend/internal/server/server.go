@@ -2,6 +2,9 @@
 package server
 
 import (
+	"context"
+	"fmt"
+	"html"
 	"net/http"
 	"time"
 
@@ -55,6 +58,9 @@ func New(d Deps) *echo.Echo {
 	})
 
 	authHandler := auth.NewHandler(q, d.Exchanger, d.Verifier, d.Auth)
+	if d.EmailSender != nil {
+		authHandler.SetResetMailer(resetMailerAdapter{sender: d.EmailSender})
+	}
 	// จำกัดอัตราเริ่ม login ต่อ IP (DESIGN.md › B10) [ข้อเสนอ]: เฉลี่ย 1 ครั้งต่อวินาที ต่อเนื่องได้ 60 ครั้ง (รองรับ NAT ของหอพัก/มหาวิทยาลัย)
 	authHandler.Register(api, rateLimit(1, 60, func(c *echo.Context) (string, error) {
 		return c.RealIP(), nil
@@ -82,6 +88,27 @@ func New(d Deps) *echo.Echo {
 
 	api.RouteNotFound("/*", func(c *echo.Context) error { return echo.ErrNotFound })
 	return e
+}
+
+type resetMailerAdapter struct {
+	sender notifications.Sender
+}
+
+func (a resetMailerAdapter) SendPasswordReset(ctx context.Context, msg auth.ResetEmail) error {
+	subject := "JobJum: รีเซ็ตรหัสผ่าน"
+	text := fmt.Sprintf("เปิดลิงก์นี้เพื่อตั้งรหัสผ่านใหม่ (ใช้ได้ 30 นาที):\n%s\n\nหากคุณไม่ได้ขอรีเซ็ตรหัสผ่าน สามารถละเว้นอีเมลนี้ได้", msg.ResetURL)
+	htmlBody := fmt.Sprintf(`<p>เปิดลิงก์นี้เพื่อตั้งรหัสผ่านใหม่ (ใช้ได้ 30 นาที):</p><p><a href="%s">ตั้งรหัสผ่านใหม่</a></p><p>หากคุณไม่ได้ขอรีเซ็ตรหัสผ่าน สามารถละเว้นอีเมลนี้ได้</p>`, html.EscapeString(msg.ResetURL))
+	if msg.Locale == "en" {
+		subject = "JobJum: Reset your password"
+		text = fmt.Sprintf("Open this link to set a new password (valid for 30 minutes):\n%s\n\nIf you did not request this, you can ignore this email.", msg.ResetURL)
+		htmlBody = fmt.Sprintf(`<p>Open this link to set a new password (valid for 30 minutes):</p><p><a href="%s">Reset password</a></p><p>If you did not request this, you can ignore this email.</p>`, html.EscapeString(msg.ResetURL))
+	}
+	return a.sender.Send(ctx, notifications.EmailMessage{
+		To:      msg.To,
+		Subject: subject,
+		HTML:    htmlBody,
+		Text:    text,
+	})
 }
 
 func rateLimit(perSecond float64, burst int, id middleware.Extractor) echo.MiddlewareFunc {
