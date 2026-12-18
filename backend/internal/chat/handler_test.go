@@ -535,3 +535,66 @@ func TestChatVisionCreateApplicationDuplicateWarningAndUpdateInterview(t *testin
 		t.Fatalf("Alice must not receive duplicate warning from Bob's company: %+v", noBobDup.Proposal)
 	}
 }
+
+func TestChatExternalURLIntakeChecksDuplicateWithoutFetchingOrMutating(t *testing.T) {
+	const scbURL = "https://careers.scb.co.th/th/internship/detail/internship/"
+	var capturedSystemPrompt string
+	var capturedToolOutput string
+	provider := &scriptedProvider{
+		handler: func(_ context.Context, req chat.CompletionRequest) (chat.CompletionResponse, error) {
+			if len(req.Messages) == 2 {
+				capturedSystemPrompt = req.Messages[0].Content
+				return chat.CompletionResponse{
+					ToolCalls: []chat.ToolCall{{
+						ID:        "tc-url",
+						Name:      "check_duplicate",
+						Arguments: fmt.Sprintf(`{"query":%q}`, scbURL),
+					}},
+				}, nil
+			}
+			for _, m := range req.Messages {
+				if m.Role == "tool" {
+					capturedToolOutput = m.Content
+				}
+			}
+			return chat.CompletionResponse{
+				Content: "ขออภัย ระบบไม่สามารถเข้าถึงเว็บไซต์ภายนอกได้โดยตรง กรุณาแนบภาพหน้าจอหรือคัดลอกข้อความจากหน้าเว็บ หรือระบุตำแหน่งและวันเวลาที่ต้องการบันทึก ทั้งนี้ไม่พบในรายการที่คุณบันทึกไว้",
+			}, nil
+		},
+	}
+
+	env := apitest.NewWithChat(t, provider, chat.Config{DailyLimit: 0})
+	env.Now = time.Date(2026, 12, 18, 5, 0, 0, 0, time.UTC)
+	alice := env.Login("alice-external-url")
+
+	res := env.Do(http.MethodPost, "/api/chat", map[string]any{
+		"message": scbURL + " ฉันกรอกฝึกงานที่นี้ ลงเวลาให้หน่อย เเละเข้าถึงเว็ปเพื่อดูเวลาได้",
+	}, &alice).Expect(t, http.StatusOK)
+
+	var out chat.ChatResponse
+	res.JSON(t, &out)
+
+	if out.Source != chat.SourceUserData {
+		t.Fatalf("Source = %q, want %q", out.Source, chat.SourceUserData)
+	}
+	if len(out.ProposedChanges) != 0 {
+		t.Fatalf("must not propose changes when position/schedule is missing: %+v", out.ProposedChanges)
+	}
+	if !strings.Contains(capturedToolOutput, `"outcome":"not_found"`) {
+		t.Fatalf("expected check_duplicate not_found tool output, got %s", capturedToolOutput)
+	}
+	lowerSys := strings.ToLower(capturedSystemPrompt)
+	for _, want := range []string{"formal", "external", "cannot open", "screenshot", "paste"} {
+		if !strings.Contains(lowerSys, want) {
+			t.Errorf("system prompt missing %q guidance:\n%s", want, capturedSystemPrompt)
+		}
+	}
+	appsRes := env.Do(http.MethodGet, "/api/applications", nil, &alice).Expect(t, http.StatusOK)
+	var list struct {
+		Items []any `json:"items"`
+	}
+	appsRes.JSON(t, &list)
+	if len(list.Items) != 0 {
+		t.Fatalf("external URL chat turn must not create any application; got %d", len(list.Items))
+	}
+}

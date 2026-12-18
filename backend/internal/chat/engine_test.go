@@ -405,3 +405,64 @@ func TestProposeCreateApplicationValidationAndProposalStructure(t *testing.T) {
 		t.Fatalf("unexpected payload: %+v", p.Payload)
 	}
 }
+
+func TestEngineExternalURLAndFormalTonePrompt(t *testing.T) {
+	var uid pgtype.UUID
+	_ = uid.Scan("11111111-1111-1111-1111-111111111111")
+
+	const scbURL = "https://careers.scb.co.th/th/internship/detail/internship/"
+	fp := &fakeProvider{
+		responses: []chat.CompletionResponse{
+			{
+				ToolCalls: []chat.ToolCall{{
+					ID:        "c-url",
+					Name:      "check_duplicate",
+					Arguments: `{"query":"https://careers.scb.co.th/th/internship/detail/internship/"}`,
+				}},
+			},
+			{
+				Content: "ขออภัย ระบบไม่สามารถเข้าถึงเว็บไซต์ภายนอกได้โดยตรง กรุณาแนบภาพหน้าจอหรือระบุตำแหน่งและวันเวลาที่ต้องการบันทึก ทั้งนี้ไม่พบในรายการที่คุณบันทึกไว้",
+			},
+		},
+	}
+	fe := &fakeExecutor{
+		run: func(_ context.Context, _ pgtype.UUID, name, args string) chat.ToolExecution {
+			if name == "check_duplicate" && strings.Contains(args, scbURL) {
+				return chat.ToolExecution{
+					Data:         map[string]any{"outcome": "not_found", "matches": []any{}},
+					UsedUserData: true,
+				}
+			}
+			return chat.ToolExecution{}
+		},
+	}
+
+	eng := chat.NewEngine(fp, fe, func() time.Time { return time.Date(2026, 12, 18, 5, 0, 0, 0, time.UTC) })
+	out, err := eng.Run(context.Background(), uid, "th", scbURL+" ฉันกรอกฝึกงานที่นี้ ลงเวลาให้หน่อย เเละเข้าถึงเว็ปเพื่อดูเวลาได้", nil)
+	if err != nil {
+		t.Fatalf("Run failed: %v", err)
+	}
+	if out.Source != chat.SourceUserData {
+		t.Errorf("Source = %q, want %q", out.Source, chat.SourceUserData)
+	}
+	if len(out.ProposedChanges) != 0 {
+		t.Fatalf("must not create proposal when required fields are missing: %+v", out.ProposedChanges)
+	}
+	if len(fp.calls) < 1 || len(fp.calls[0].Messages) < 2 {
+		t.Fatalf("unexpected provider calls: %+v", fp.calls)
+	}
+
+	sysMsg := strings.ToLower(fp.calls[0].Messages[0].Content)
+	for _, want := range []string{
+		"formal",
+		"external",
+		"cannot open",
+		"check_duplicate",
+		"screenshot",
+		"paste",
+	} {
+		if !strings.Contains(sysMsg, want) {
+			t.Errorf("system prompt missing %q guidance:\n%s", want, fp.calls[0].Messages[0].Content)
+		}
+	}
+}

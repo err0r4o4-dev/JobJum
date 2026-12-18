@@ -18,7 +18,7 @@
 | 4 | หน้าวันนี้ ปฏิทิน และ Checklist | `[x]` |
 | 5 | อีเมลแจ้งเตือน | `[/]` โค้ด workflow และ test อัตโนมัติเสร็จแล้ว เหลือตั้งค่าบัญชี/โดเมน Resend และ secrets ของ GitHub Actions ตอน deploy |
 | 6 | ทดลองกับผู้ใช้จริง | `[ ]` |
-| 7 | แชทผู้ช่วยรอบ 1–3 | `[/]` โค้ด, Go DB/eval/vision tests และ frontend unit tests ผ่านแล้ว เหลือรัน Playwright E2E และตั้งค่า `AI_API_KEY`/`AI_MODEL` (รุ่นที่รองรับ vision) เมื่อใช้งานจริง |
+| 7 | แชทผู้ช่วยรอบ 1–3 | `[/]` โค้ด, Go DB/eval/vision/external-URL tests, frontend unit tests และ Playwright E2E (`chat.spec.ts`) ผ่านแล้ว เหลือตั้งค่า `AI_API_KEY`/`AI_MODEL` (รุ่นที่รองรับ vision) เมื่อใช้งานจริง |
 
 ---
 
@@ -205,14 +205,14 @@
 - [x] รอบ 2: ร่างอีเมล คำแนะนำ สรุปและเปรียบเทียบ
 - [x] รอบ 3: การแก้ไข/สร้างรายการที่เสนอ + การ์ดแก้ไขฟิลด์ inline และกดยืนยัน (`propose_change` รองรับ `update_interview` และ `propose_create_application` พร้อมเช็กซ้ำอัตโนมัติ ไม่แก้ DB เอง ยืนยันผ่าน API ปกติ)
 - [x] แชทวิเคราะห์รูปภาพและโต้ตอบขอข้อมูลเพิ่ม: รองรับแนบ/วาง/ลากรูปภาพ (JPEG/PNG/WebP สูงสุด 3 รูป ไม่เก็บไฟล์ถาวรบน server) ให้ AI แยกประเภทภาพ ตารางเวลา และถามกลับเมื่อข้อมูลไม่ครบ
-- [x] ชุดคำถามทดสอบ 30–50 ข้อ รวมคำถามที่ไม่มีข้อมูล คำถามนอกเรื่อง และโน้ตที่มีข้อความสั่ง AI (รันผ่านครบทั้ง 36 ข้อ + integration test ของ vision/create_application/update_interview กับ PostgreSQL ใน `backend/internal/chat/handler_test.go`)
+- [x] ชุดคำถามทดสอบ 30–50 ข้อ รวมคำถามที่ไม่มีข้อมูล คำถามนอกเรื่อง โน้ตที่มีข้อความสั่ง AI และกรณีผู้ใช้ส่ง URL ภายนอกพร้อมคำขอบันทึก/ลงเวลาด้วยภาษาทางการ (รันผ่านครบทั้ง 36 ข้อ + integration test ของ vision/create_application/update_interview/external-URL กับ PostgreSQL ใน `backend/internal/chat/handler_test.go` และ `engine_test.go`)
 
 ### Acceptance criteria (Phase 7)
 
 - [x] `user_id` มาจาก session เท่านั้น และ tool ไม่รับ `user_id` เป็น argument (ตรวจด้วย `TestToolDefinitionsHaveNoUserIDAndNoDestructiveTools` และ `TestEngineRunsToolLoopAndComputesSourceAndLinks`)
-- [/] ตัวเลขทุกตัวในคำตอบมาจากผลของ tool (โค้ดและ test พร้อม รอเปิด PostgreSQL รัน integration/eval suite)
-- [/] คำถามที่ไม่มีข้อมูลได้คำตอบว่าไม่มี และไม่เดาวันที่หรือผลการสมัคร (โค้ดและ test พร้อม รอเปิด PostgreSQL รัน eval suite)
-- [/] แชทลบงานหรือส่งอีเมลไม่ได้ และรอบ 3 บันทึกเฉพาะหลังผู้ใช้กดยืนยัน (ตรวจ schema + unit test ผ่านแล้ว รอเปิด PostgreSQL รัน integration/E2E)
+- [x] ตัวเลขทุกตัวในคำตอบมาจากผลของ tool (ผ่าน integration/eval suite กับ PostgreSQL ใน `TestChatToolsUserIsolationAndEndToEndFlow` และ `TestChatEvaluationSuite36Questions`)
+- [x] คำถามที่ไม่มีข้อมูลได้คำตอบว่าไม่มี และไม่เดาวันที่หรือผลการสมัคร (ผ่าน `TestChatEvaluationSuite36Questions`, `TestEngineExternalURLAndFormalTonePrompt` และ `TestChatExternalURLIntakeChecksDuplicateWithoutFetchingOrMutating`)
+- [x] แชทลบงานหรือส่งอีเมลไม่ได้ และรอบ 3 บันทึกเฉพาะหลังผู้ใช้กดยืนยัน (ผ่าน Go DB/integration tests และ Playwright E2E `frontend/e2e/chat.spec.ts` ทั้ง desktop และ mobile)
 - [x] คำตอบมีป้ายบอกว่ามาจากข้อมูลผู้ใช้หรือเป็นคำแนะนำทั่วไป (และแบบผสม)
 
 **Tests:** Go test ของแต่ละ tool และการแยกข้อมูลระหว่างผู้ใช้ รันชุดคำถาม 30–50 ข้อ แล้วบันทึกผลจริงของทุกข้อ
