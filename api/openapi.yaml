@@ -832,14 +832,23 @@ components:
       properties:
         role: { type: string, enum: [user, assistant] }
         content: { type: string }
+    ChatImageInput:
+      type: object
+      required: [mimeType, dataBase64]
+      properties:
+        mimeType: { type: string, enum: ["image/jpeg", "image/png", "image/webp"] }
+        dataBase64: { type: string }
     ChatRequest:
       type: object
-      required: [message]
       properties:
         message: { type: string }
         history:
           type: array
           items: { $ref: "#/components/schemas/ChatHistoryMessage" }
+        images:
+          type: array
+          maxItems: 3
+          items: { $ref: "#/components/schemas/ChatImageInput" }
     ChatUsage:
       type: object
       required: [configured, usedToday, dailyLimit, remaining]
@@ -857,13 +866,42 @@ components:
         position: { type: string }
         status: { $ref: "#/components/schemas/ApplicationStatus" }
         url: { type: string }
+    ChatProposedInterview:
+      type: object
+      required: [round, startsAt]
+      properties:
+        round: { type: string }
+        startsAt: { type: string, format: date-time }
+        locationOrLink: { type: string }
+    ChatDuplicateWarning:
+      type: object
+      required: [outcome, matches]
+      properties:
+        outcome: { type: string, enum: [same_position, same_company, interested, similar] }
+        matchedBy: { type: string }
+        candidateNames:
+          type: array
+          items: { type: string }
+        matches:
+          type: array
+          items:
+            type: object
+            required: [applicationId, companyName, position, status]
+            properties:
+              applicationId: { type: string, format: uuid }
+              companyName: { type: string }
+              position: { type: string }
+              status: { $ref: "#/components/schemas/ApplicationStatus" }
     ChatProposedChange:
       type: object
-      required: [id, action, applicationId, companyName, position, summary, endpoint, method, payload]
+      required: [id, action, companyName, position, summary, endpoint, method, payload]
       properties:
         id: { type: string }
-        action: { type: string, enum: [change_status, update_application, add_interview, add_checklist_item] }
+        action:
+          type: string
+          enum: [create_application, change_status, update_application, add_interview, update_interview, add_checklist_item]
         applicationId: { type: string, format: uuid }
+        interviewId: { type: string, format: uuid }
         companyName: { type: string }
         position: { type: string }
         summary: { type: string }
@@ -872,6 +910,8 @@ components:
         payload:
           type: object
           additionalProperties: true
+        initialInterview: { $ref: "#/components/schemas/ChatProposedInterview" }
+        duplicateWarning: { $ref: "#/components/schemas/ChatDuplicateWarning" }
     ChatResponse:
       type: object
       required: [reply, source, links, proposedChanges, usage]

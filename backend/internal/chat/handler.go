@@ -2,6 +2,7 @@ package chat
 
 import (
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -39,6 +40,7 @@ type UsageResponse struct {
 type ChatRequest struct {
 	Message string           `json:"message"`
 	History []HistoryMessage `json:"history,omitempty"`
+	Images  []ImageInput     `json:"images,omitempty"`
 }
 
 // ChatResponse คือผลของ POST /api/chat
@@ -107,12 +109,16 @@ func (h *Handler) usage(c *echo.Context) error {
 
 func (h *Handler) post(c *echo.Context) error {
 	var req ChatRequest
-	if err := httpx.DecodeJSON(c, &req); err != nil {
+	if err := httpx.DecodeJSONLimit(c, &req, MaxChatBodyBytes); err != nil {
 		return err
 	}
+	images, err := ValidateImages(req.Images)
+	if err != nil {
+		return httpx.BadRequest(err.Error())
+	}
 	msg := strings.TrimSpace(req.Message)
-	if msg == "" || utf8.RuneCountInString(msg) > maxMessageRunes {
-		return httpx.BadRequest("message is required (max 2000 characters)")
+	if (msg == "" && len(images) == 0) || utf8.RuneCountInString(msg) > maxMessageRunes {
+		return httpx.BadRequest("message or at least one image is required (max 2000 characters)")
 	}
 	if len(req.History) > maxHistoryItems {
 		req.History = req.History[len(req.History)-maxHistoryItems:]
@@ -136,7 +142,6 @@ func (h *Handler) post(c *echo.Context) error {
 
 	// ตรวจและนับจำนวนคำถามต่อวันแบบ atomic ก่อนเรียกผู้ให้บริการ AI (DESIGN.md › B9, B10)
 	var used int32
-	var err error
 	if h.cfg.DailyLimit > 0 {
 		used, err = h.q.IncrementChatUsageIfUnderLimit(ctx, dbgen.IncrementChatUsageIfUnderLimitParams{
 			UserID:     userID,
@@ -161,9 +166,13 @@ func (h *Handler) post(c *echo.Context) error {
 		locale = u.Locale
 	}
 
-	out, err := h.engine.Run(ctx, userID, locale, msg, req.History)
+	out, err := h.engine.Run(ctx, userID, locale, msg, req.History, images...)
 	if err != nil {
-		// ไม่ log เนื้อหาข้อความแชท (DESIGN.md › B10)
+		if errors.Is(err, ErrVisionUnsupported) {
+			return httpx.BadRequest("configured AI model does not support image analysis")
+		}
+		// ไม่ log เนื้อหาข้อความแชท (DESIGN.md › B10) — log เฉพาะสาเหตุจาก provider ที่ปลอดภัย
+		slog.ErrorContext(ctx, "chat assistant error", "err", err)
 		return echo.NewHTTPError(http.StatusBadGateway, "chat assistant failed")
 	}
 

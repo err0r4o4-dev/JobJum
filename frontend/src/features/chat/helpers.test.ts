@@ -4,12 +4,16 @@ import { buildHistoryForRequest, isSafeProposalEndpoint } from "./helpers";
 describe("chat helpers", () => {
   it("allows only known non-destructive application endpoints for proposed changes", () => {
     const id = "11111111-1111-1111-1111-111111111111";
+    expect(isSafeProposalEndpoint("POST", "/applications")).toBe(true);
     expect(isSafeProposalEndpoint("POST", `/applications/${id}/status`)).toBe(true);
     expect(isSafeProposalEndpoint("PATCH", `/applications/${id}`)).toBe(true);
     expect(isSafeProposalEndpoint("POST", `/applications/${id}/interviews`)).toBe(true);
+    expect(isSafeProposalEndpoint("PATCH", `/interviews/${id}`)).toBe(true);
     expect(isSafeProposalEndpoint("POST", `/applications/${id}/checklist-items`)).toBe(true);
 
     expect(isSafeProposalEndpoint("DELETE", `/applications/${id}`)).toBe(false);
+    expect(isSafeProposalEndpoint("DELETE", `/interviews/${id}`)).toBe(false);
+    expect(isSafeProposalEndpoint("POST", "/applications/extra")).toBe(false);
     expect(isSafeProposalEndpoint("POST", "/internal/jobs/daily-digest")).toBe(false);
     expect(isSafeProposalEndpoint("POST", "/applications/not-a-uuid/status")).toBe(false);
     expect(isSafeProposalEndpoint("GET", `/applications/${id}`)).toBe(false);

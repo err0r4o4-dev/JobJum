@@ -1488,9 +1488,15 @@ export interface components {
             role: "user" | "assistant";
             content: string;
         };
+        ChatImageInput: {
+            /** @enum {string} */
+            mimeType: "image/jpeg" | "image/png" | "image/webp";
+            dataBase64: string;
+        };
         ChatRequest: {
-            message: string;
+            message?: string;
             history?: components["schemas"]["ChatHistoryMessage"][];
+            images?: components["schemas"]["ChatImageInput"][];
         };
         ChatUsage: {
             configured: boolean;
@@ -1506,12 +1512,33 @@ export interface components {
             status: components["schemas"]["ApplicationStatus"];
             url: string;
         };
+        ChatProposedInterview: {
+            round: string;
+            /** Format: date-time */
+            startsAt: string;
+            locationOrLink?: string;
+        };
+        ChatDuplicateWarning: {
+            /** @enum {string} */
+            outcome: "same_position" | "same_company" | "interested" | "similar";
+            matchedBy?: string;
+            candidateNames?: string[];
+            matches: {
+                /** Format: uuid */
+                applicationId: string;
+                companyName: string;
+                position: string;
+                status: components["schemas"]["ApplicationStatus"];
+            }[];
+        };
         ChatProposedChange: {
             id: string;
             /** @enum {string} */
-            action: "change_status" | "update_application" | "add_interview" | "add_checklist_item";
+            action: "create_application" | "change_status" | "update_application" | "add_interview" | "update_interview" | "add_checklist_item";
             /** Format: uuid */
-            applicationId: string;
+            applicationId?: string;
+            /** Format: uuid */
+            interviewId?: string;
             companyName: string;
             position: string;
             summary: string;
@@ -1521,6 +1548,8 @@ export interface components {
             payload: {
                 [key: string]: unknown;
             };
+            initialInterview?: components["schemas"]["ChatProposedInterview"];
+            duplicateWarning?: components["schemas"]["ChatDuplicateWarning"];
         };
         ChatResponse: {
             reply: string;

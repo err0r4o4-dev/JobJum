@@ -15,14 +15,15 @@ import (
 func TestToolDefinitionsHaveNoUserIDAndNoDestructiveTools(t *testing.T) {
 	defs := chat.ToolDefinitions()
 	expected := map[string]bool{
-		"count_applications":     false,
-		"list_applications":      false,
-		"get_application_detail": false,
-		"check_duplicate":        false,
-		"get_upcoming_tasks":     false,
-		"get_statistics":         false,
-		"search_help":            false,
-		"propose_change":         false,
+		"count_applications":         false,
+		"list_applications":          false,
+		"get_application_detail":     false,
+		"check_duplicate":            false,
+		"get_upcoming_tasks":         false,
+		"get_statistics":             false,
+		"search_help":                false,
+		"propose_change":             false,
+		"propose_create_application": false,
 	}
 	for _, d := range defs {
 		if _, ok := expected[d.Name]; !ok {
@@ -304,5 +305,103 @@ func TestEngineCollectsProposedChangesFromProposeChangeTool(t *testing.T) {
 	}
 	if len(out.ProposedChanges) != 1 || out.ProposedChanges[0].Endpoint != "/applications/app-1/status" {
 		t.Fatalf("ProposedChanges = %+v", out.ProposedChanges)
+	}
+}
+
+func TestEnginePassesImagesAndVisionClarificationPrompt(t *testing.T) {
+	var uid pgtype.UUID
+	_ = uid.Scan("11111111-1111-1111-1111-111111111111")
+
+	fp := &fakeProvider{
+		responses: []chat.CompletionResponse{
+			{Content: "รูปนี้เป็นตารางนัดสัมภาษณ์ วันที่ 20 ธ.ค. 14:00 น. ช่วยแจ้งชื่อบริษัทและตำแหน่งเพิ่มเติมครับ"},
+		},
+	}
+	eng := chat.NewEngine(fp, &fakeExecutor{}, time.Now)
+	out, err := eng.Run(context.Background(), uid, "th", "", nil, chat.ImageInput{
+		MimeType:   "image/png",
+		DataBase64: makePNGBase64(t),
+	})
+	if err != nil {
+		t.Fatalf("Run with image failed: %v", err)
+	}
+	if !strings.Contains(out.Reply, "ตารางนัด") {
+		t.Fatalf("unexpected reply: %q", out.Reply)
+	}
+	if len(fp.calls) != 1 || len(fp.calls[0].Messages) != 2 {
+		t.Fatalf("expected 1 call with 2 messages, got %+v", fp.calls)
+	}
+	sysMsg := fp.calls[0].Messages[0].Content
+	for _, want := range []string{"propose_create_application", "image", "untrusted", "missing"} {
+		if !strings.Contains(strings.ToLower(sysMsg), want) {
+			t.Errorf("system prompt missing %q guidance: %s", want, sysMsg)
+		}
+	}
+	userMsg := fp.calls[0].Messages[1]
+	if len(userMsg.Images) != 1 || userMsg.Images[0].MimeType != "image/png" {
+		t.Fatalf("user message missing image: %+v", userMsg)
+	}
+	if strings.TrimSpace(userMsg.Content) == "" {
+		t.Error("expected default non-empty text prompt when message is empty with images")
+	}
+}
+
+func TestProposeCreateApplicationValidationAndProposalStructure(t *testing.T) {
+	var uid pgtype.UUID
+	_ = uid.Scan("11111111-1111-1111-1111-111111111111")
+	exec := chat.NewDBExecutor(nil, func() time.Time { return time.Date(2026, 12, 18, 3, 0, 0, 0, time.UTC) })
+
+	// ขาดฟิลด์จำเป็น -> error
+	resMissing := exec.Execute(context.Background(), uid, "propose_create_application", `{"companyName":"Acme","summary":"เพิ่ม Acme"}`)
+	if resMissing.Proposal != nil {
+		t.Fatal("missing position/jobType must not produce a proposal")
+	}
+
+	// URL อันตราย -> error
+	resBadURL := exec.Execute(context.Background(), uid, "propose_create_application", `{"companyName":"Acme","position":"BE","jobType":"full_time","url":"javascript:alert(1)","summary":"เพิ่ม Acme"}`)
+	if resBadURL.Proposal != nil {
+		t.Fatal("javascript URL must be rejected")
+	}
+
+	// สถานะเริ่มต้นที่ไม่ใช่ interested/waiting -> error
+	resBadStatus := exec.Execute(context.Background(), uid, "propose_create_application", `{"companyName":"Acme","position":"BE","jobType":"full_time","status":"offer","summary":"เพิ่ม Acme"}`)
+	if resBadStatus.Proposal != nil {
+		t.Fatal("initial status 'offer' must be rejected")
+	}
+
+	// นัดสัมภาษณ์ให้เฉพาะ round ไม่มี startsAt -> error
+	resPartialIv := exec.Execute(context.Background(), uid, "propose_create_application", `{"companyName":"Acme","position":"BE","jobType":"full_time","interviewRound":"HR","summary":"เพิ่ม Acme"}`)
+	if resPartialIv.Proposal != nil {
+		t.Fatal("partial interview without startsAt must be rejected")
+	}
+
+	// ข้อมูลครบพร้อมนัดสัมภาษณ์เริ่มต้น -> ได้ proposal create_application
+	resValid := exec.Execute(context.Background(), uid, "propose_create_application", `{
+		"companyName": "Acme Thailand",
+		"position": "Backend Engineer",
+		"jobType": "full_time",
+		"status": "waiting",
+		"channel": "LinkedIn",
+		"appliedDate": "2026-12-18",
+		"interviewRound": "Technical",
+		"interviewStartsAt": "2026-12-20T14:00:00+07:00",
+		"interviewLocationOrLink": "https://meet.google.com/abc",
+		"summary": "เพิ่มใบสมัคร Acme Thailand ตำแหน่ง Backend Engineer พร้อมนัดรอบ Technical"
+	}`)
+	if resValid.Proposal == nil {
+		t.Fatalf("expected valid proposal, got %+v", resValid.Data)
+	}
+	p := resValid.Proposal
+	if p.Action != "create_application" || p.Method != "POST" || p.Endpoint != "/applications" {
+		t.Fatalf("unexpected proposal routing: %+v", p)
+	}
+	if p.CompanyName != "Acme Thailand" || p.Position != "Backend Engineer" {
+		t.Fatalf("unexpected proposal labels: %+v", p)
+	}
+	if p.InitialInterview == nil || p.InitialInterview.Round != "Technical" || p.InitialInterview.StartsAt != "2026-12-20T07:00:00Z" {
+		t.Fatalf("unexpected InitialInterview: %+v", p.InitialInterview)
+	}
+	if p.Payload["companyName"] != "Acme Thailand" || p.Payload["jobType"] != "full_time" || p.Payload["status"] != "waiting" {
+		t.Fatalf("unexpected payload: %+v", p.Payload)
 	}
 }

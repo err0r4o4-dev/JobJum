@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/url"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -56,6 +57,8 @@ func (e *DBExecutor) Execute(ctx context.Context, userID pgtype.UUID, name, args
 		return e.searchHelp(argsJSON)
 	case "propose_change":
 		return e.proposeChange(ctx, userID, argsJSON)
+	case "propose_create_application":
+		return e.proposeCreateApplication(ctx, userID, argsJSON)
 	default:
 		return toolError("unknown tool: " + name)
 	}
@@ -514,6 +517,7 @@ func (e *DBExecutor) proposeChange(ctx context.Context, userID pgtype.UUID, args
 	var args struct {
 		Action         string  `json:"action"`
 		ApplicationID  string  `json:"applicationId"`
+		InterviewID    *string `json:"interviewId"`
 		Summary        string  `json:"summary"`
 		Status         *string `json:"status"`
 		AppliedDate    *string `json:"appliedDate"`
@@ -547,7 +551,7 @@ func (e *DBExecutor) proposeChange(ctx context.Context, userID pgtype.UUID, args
 	}
 	appID := httpx.UUIDString(appRow.ID)
 
-	var endpoint, method string
+	var endpoint, method, interviewIDStr string
 	payload := map[string]any{}
 
 	switch args.Action {
@@ -630,8 +634,8 @@ func (e *DBExecutor) proposeChange(ctx context.Context, userID pgtype.UUID, args
 		if args.Round != nil {
 			round = strings.TrimSpace(*args.Round)
 		}
-		if round == "" || utf8.RuneCountInString(round) > 120 {
-			return toolError("round is required (max 120 characters)")
+		if round == "" || utf8.RuneCountInString(round) > 100 {
+			return toolError("round is required (max 100 characters)")
 		}
 		if args.StartsAt == nil || strings.TrimSpace(*args.StartsAt) == "" {
 			return toolError("startsAt (RFC3339) is required")
@@ -644,13 +648,53 @@ func (e *DBExecutor) proposeChange(ctx context.Context, userID pgtype.UUID, args
 		payload["startsAt"] = parsed.UTC().Format(time.RFC3339)
 		if args.LocationOrLink != nil {
 			loc := strings.TrimSpace(*args.LocationOrLink)
-			if utf8.RuneCountInString(loc) > 500 {
+			if utf8.RuneCountInString(loc) > 1000 {
 				return toolError("locationOrLink too long")
 			}
 			payload["locationOrLink"] = loc
 		}
 		endpoint = "/applications/" + appID + "/interviews"
 		method = "POST"
+
+	case "update_interview":
+		if args.InterviewID == nil || strings.TrimSpace(*args.InterviewID) == "" {
+			return toolError("interviewId is required")
+		}
+		ivID, err := httpx.ParseUUID(strings.TrimSpace(*args.InterviewID))
+		if err != nil {
+			return toolError("interview not found")
+		}
+		ivRow, err := e.q.GetInterview(ctx, dbgen.GetInterviewParams{ID: ivID, UserID: userID})
+		if err != nil || ivRow.ApplicationID != appRow.ID {
+			return toolError("interview not found")
+		}
+		if args.Round != nil {
+			round := strings.TrimSpace(*args.Round)
+			if round == "" || utf8.RuneCountInString(round) > 100 {
+				return toolError("round is required (max 100 characters)")
+			}
+			payload["round"] = round
+		}
+		if args.StartsAt != nil {
+			parsed, err := time.Parse(time.RFC3339, strings.TrimSpace(*args.StartsAt))
+			if err != nil {
+				return toolError("startsAt must be RFC3339 timestamp")
+			}
+			payload["startsAt"] = parsed.UTC().Format(time.RFC3339)
+		}
+		if args.LocationOrLink != nil {
+			loc := strings.TrimSpace(*args.LocationOrLink)
+			if utf8.RuneCountInString(loc) > 1000 {
+				return toolError("locationOrLink too long")
+			}
+			payload["locationOrLink"] = loc
+		}
+		if len(payload) == 0 {
+			return toolError("at least one interview field to update is required")
+		}
+		interviewIDStr = httpx.UUIDString(ivRow.ID)
+		endpoint = "/interviews/" + interviewIDStr
+		method = "PATCH"
 
 	case "add_checklist_item":
 		label := ""
@@ -672,6 +716,7 @@ func (e *DBExecutor) proposeChange(ctx context.Context, userID pgtype.UUID, args
 		ID:            fmt.Sprintf("proposal-%d", e.now().UnixNano()),
 		Action:        args.Action,
 		ApplicationID: appID,
+		InterviewID:   interviewIDStr,
 		CompanyName:   appRow.CompanyName,
 		Position:      appRow.Position,
 		Summary:       summary,
@@ -689,6 +734,218 @@ func (e *DBExecutor) proposeChange(ctx context.Context, userID pgtype.UUID, args
 			"requiresClick": true,
 			"summary":       summary,
 		},
+	}
+}
+
+func (e *DBExecutor) proposeCreateApplication(ctx context.Context, userID pgtype.UUID, argsJSON string) ToolExecution {
+	var args struct {
+		CompanyName             string  `json:"companyName"`
+		Position                string  `json:"position"`
+		JobType                 string  `json:"jobType"`
+		Status                  *string `json:"status"`
+		Summary                 string  `json:"summary"`
+		URL                     *string `json:"url"`
+		Channel                 *string `json:"channel"`
+		Location                *string `json:"location"`
+		SalaryMin               *int32  `json:"salaryMin"`
+		SalaryMax               *int32  `json:"salaryMax"`
+		DeadlineDate            *string `json:"deadlineDate"`
+		AppliedDate             *string `json:"appliedDate"`
+		FollowUpDate            *string `json:"followUpDate"`
+		Notes                   *string `json:"notes"`
+		InterviewRound          *string `json:"interviewRound"`
+		InterviewStartsAt       *string `json:"interviewStartsAt"`
+		InterviewLocationOrLink *string `json:"interviewLocationOrLink"`
+	}
+	if err := decodeStrictArgs(argsJSON, &args); err != nil {
+		return toolError(err.Error())
+	}
+	companyName := strings.TrimSpace(args.CompanyName)
+	if companyName == "" || utf8.RuneCountInString(companyName) > 200 {
+		return toolError("companyName is required (max 200 characters)")
+	}
+	position := strings.TrimSpace(args.Position)
+	if position == "" || utf8.RuneCountInString(position) > 200 {
+		return toolError("position is required (max 200 characters)")
+	}
+	if !domain.IsJobType(args.JobType) {
+		return toolError("valid jobType is required (internship, full_time, part_time, contract)")
+	}
+	summary := strings.TrimSpace(args.Summary)
+	if summary == "" || utf8.RuneCountInString(summary) > 300 {
+		return toolError("summary is required (max 300 characters)")
+	}
+	status := "waiting"
+	if args.Status != nil && strings.TrimSpace(*args.Status) != "" {
+		status = strings.TrimSpace(*args.Status)
+	}
+	if !domain.IsInitialStatus(status) {
+		return toolError("status must be interested or waiting")
+	}
+
+	payload := map[string]any{
+		"companyName": companyName,
+		"position":    position,
+		"jobType":     args.JobType,
+		"status":      status,
+	}
+
+	rawURL := ""
+	if args.URL != nil && strings.TrimSpace(*args.URL) != "" {
+		rawURL = strings.TrimSpace(*args.URL)
+		if utf8.RuneCountInString(rawURL) > 2000 {
+			return toolError("url too long")
+		}
+		parsedURL, err := url.Parse(rawURL)
+		if err != nil || (parsedURL.Scheme != "http" && parsedURL.Scheme != "https") || parsedURL.Host == "" {
+			return toolError("url must be a valid http or https URL")
+		}
+		payload["url"] = rawURL
+	}
+	if args.Channel != nil && strings.TrimSpace(*args.Channel) != "" {
+		ch := strings.TrimSpace(*args.Channel)
+		if utf8.RuneCountInString(ch) > 100 {
+			return toolError("channel too long")
+		}
+		payload["channel"] = ch
+	}
+	if args.Location != nil && strings.TrimSpace(*args.Location) != "" {
+		loc := strings.TrimSpace(*args.Location)
+		if utf8.RuneCountInString(loc) > 200 {
+			return toolError("location too long")
+		}
+		payload["location"] = loc
+	}
+	if args.SalaryMin != nil {
+		if *args.SalaryMin < 0 {
+			return toolError("salaryMin must be non-negative")
+		}
+		payload["salaryMin"] = *args.SalaryMin
+	}
+	if args.SalaryMax != nil {
+		if *args.SalaryMax < 0 {
+			return toolError("salaryMax must be non-negative")
+		}
+		payload["salaryMax"] = *args.SalaryMax
+	}
+	if args.SalaryMin != nil && args.SalaryMax != nil && *args.SalaryMin > *args.SalaryMax {
+		return toolError("salaryMin cannot exceed salaryMax")
+	}
+	for name, val := range map[string]*string{
+		"deadlineDate": args.DeadlineDate,
+		"appliedDate":  args.AppliedDate,
+		"followUpDate": args.FollowUpDate,
+	} {
+		if val != nil && strings.TrimSpace(*val) != "" {
+			v := strings.TrimSpace(*val)
+			if _, err := domain.ParseDate(v); err != nil {
+				return toolError(name + " must be YYYY-MM-DD")
+			}
+			payload[name] = v
+		}
+	}
+	if args.Notes != nil && strings.TrimSpace(*args.Notes) != "" {
+		if utf8.RuneCountInString(*args.Notes) > 5000 {
+			return toolError("notes too long")
+		}
+		payload["notes"] = *args.Notes
+	}
+
+	var initialInterview *ProposedInterview
+	ivRound := ""
+	if args.InterviewRound != nil {
+		ivRound = strings.TrimSpace(*args.InterviewRound)
+	}
+	ivStartsAt := ""
+	if args.InterviewStartsAt != nil {
+		ivStartsAt = strings.TrimSpace(*args.InterviewStartsAt)
+	}
+	ivLoc := ""
+	if args.InterviewLocationOrLink != nil {
+		ivLoc = strings.TrimSpace(*args.InterviewLocationOrLink)
+	}
+	if ivRound != "" || ivStartsAt != "" || ivLoc != "" {
+		if ivRound == "" || utf8.RuneCountInString(ivRound) > 100 {
+			return toolError("interviewRound is required when proposing an interview (max 100 characters)")
+		}
+		if ivStartsAt == "" {
+			return toolError("interviewStartsAt (RFC3339) is required when proposing an interview")
+		}
+		parsedAt, err := time.Parse(time.RFC3339, ivStartsAt)
+		if err != nil {
+			return toolError("interviewStartsAt must be RFC3339 timestamp")
+		}
+		if utf8.RuneCountInString(ivLoc) > 1000 {
+			return toolError("interviewLocationOrLink too long")
+		}
+		initialInterview = &ProposedInterview{
+			Round:          ivRound,
+			StartsAt:       parsedAt.UTC().Format(time.RFC3339),
+			LocationOrLink: ivLoc,
+		}
+	}
+
+	var dupWarn *DuplicateWarning
+	var links []ApplicationLink
+	if e.q != nil {
+		query := companyName
+		if rawURL != "" {
+			query = rawURL
+		}
+		if dupRes, err := duplicatecheck.Check(ctx, e.q, userID, query, companyName); err == nil && dupRes.Outcome != duplicatecheck.OutcomeNotFound {
+			w := &DuplicateWarning{
+				Outcome: dupRes.Outcome,
+				Matches: make([]DuplicateWarningMatch, 0, len(dupRes.Applications)),
+			}
+			if dupRes.MatchedBy != nil {
+				w.MatchedBy = *dupRes.MatchedBy
+			}
+			for _, c := range dupRes.Candidates {
+				w.CandidateNames = append(w.CandidateNames, c.Name)
+			}
+			for _, a := range dupRes.Applications {
+				w.Matches = append(w.Matches, DuplicateWarningMatch{
+					ApplicationID: a.ID,
+					CompanyName:   a.CompanyName,
+					Position:      a.Position,
+					Status:        a.Status,
+				})
+				links = append(links, makeLink(a.ID, a.CompanyName, a.Position, a.Status))
+			}
+			dupWarn = w
+		}
+	}
+
+	prop := &ProposedChange{
+		ID:               fmt.Sprintf("proposal-%d", e.now().UnixNano()),
+		Action:           "create_application",
+		CompanyName:      companyName,
+		Position:         position,
+		Summary:          summary,
+		Endpoint:         "/applications",
+		Method:           "POST",
+		Payload:          payload,
+		InitialInterview: initialInterview,
+		DuplicateWarning: dupWarn,
+	}
+	resData := map[string]any{
+		"proposed":         true,
+		"saved":            false,
+		"requiresClick":    true,
+		"editableInCard":   true,
+		"summary":          summary,
+		"duplicateChecked": e.q != nil,
+	}
+	if dupWarn != nil {
+		resData["duplicateWarning"] = dupWarn
+	} else {
+		resData["duplicateOutcome"] = duplicatecheck.OutcomeNotFound
+	}
+	return ToolExecution{
+		UsedUserData: true,
+		Links:        links,
+		Proposal:     prop,
+		Data:         resData,
 	}
 }
 

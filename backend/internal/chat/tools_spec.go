@@ -95,16 +95,17 @@ func ToolDefinitions() []ToolSpec {
 		},
 		{
 			Name:        "propose_change",
-			Description: "Prepare a proposed edit card for the user to confirm in the UI. Never writes to the database. Allowed actions: change_status, update_application, add_interview, add_checklist_item. Deleting applications or sending emails is forbidden.",
+			Description: "Prepare an editable proposed edit card for an existing application for the user to review and confirm in the UI. Never writes to the database. Allowed actions: change_status, update_application, add_interview, update_interview, add_checklist_item. Deleting applications or sending emails is forbidden.",
 			Parameters: map[string]any{
 				"type":     "object",
 				"required": []string{"action", "applicationId", "summary"},
 				"properties": map[string]any{
 					"action": map[string]any{
 						"type": "string",
-						"enum": []string{"change_status", "update_application", "add_interview", "add_checklist_item"},
+						"enum": []string{"change_status", "update_application", "add_interview", "update_interview", "add_checklist_item"},
 					},
 					"applicationId": map[string]any{"type": "string"},
+					"interviewId":   map[string]any{"type": "string"},
 					"summary":       map[string]any{"type": "string", "maxLength": 300},
 					"status": map[string]any{
 						"type": "string",
@@ -122,6 +123,40 @@ func ToolDefinitions() []ToolSpec {
 					"startsAt":       map[string]any{"type": "string"},
 					"locationOrLink": map[string]any{"type": "string"},
 					"label":          map[string]any{"type": "string"},
+				},
+				"additionalProperties": false,
+			},
+		},
+		{
+			Name:        "propose_create_application",
+			Description: "Prepare an editable card to create a new job application (optionally with an initial interview) for the user to review and confirm in the UI. Never writes to the database directly. Automatically runs duplicate check on the server and attaches any warning without blocking. Only call when companyName, position, and jobType are known; ask the user first if any required field is missing.",
+			Parameters: map[string]any{
+				"type":     "object",
+				"required": []string{"companyName", "position", "jobType", "summary"},
+				"properties": map[string]any{
+					"companyName": map[string]any{"type": "string", "maxLength": 200},
+					"position":    map[string]any{"type": "string", "maxLength": 200},
+					"jobType": map[string]any{
+						"type": "string",
+						"enum": []string{"internship", "full_time", "part_time", "contract"},
+					},
+					"status": map[string]any{
+						"type": "string",
+						"enum": []string{"interested", "waiting"},
+					},
+					"summary":                 map[string]any{"type": "string", "maxLength": 300},
+					"url":                     map[string]any{"type": "string", "maxLength": 2000},
+					"channel":                 map[string]any{"type": "string", "maxLength": 100},
+					"location":                map[string]any{"type": "string", "maxLength": 200},
+					"salaryMin":               map[string]any{"type": "integer", "minimum": 0},
+					"salaryMax":               map[string]any{"type": "integer", "minimum": 0},
+					"deadlineDate":            map[string]any{"type": "string"},
+					"appliedDate":             map[string]any{"type": "string"},
+					"followUpDate":            map[string]any{"type": "string"},
+					"notes":                   map[string]any{"type": "string", "maxLength": 5000},
+					"interviewRound":          map[string]any{"type": "string", "maxLength": 100},
+					"interviewStartsAt":       map[string]any{"type": "string"},
+					"interviewLocationOrLink": map[string]any{"type": "string", "maxLength": 1000},
 				},
 				"additionalProperties": false,
 			},

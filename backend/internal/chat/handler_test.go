@@ -79,12 +79,13 @@ func TestChatToolsUserIsolationAndEndToEndFlow(t *testing.T) {
 		"companyName": "Bob Secret Inc",
 		"position":    "Secret Role",
 		"jobType":     "full_time",
-		"status":      "offer",
+		"status":      "waiting",
 	}, &bob).Expect(t, http.StatusCreated)
 	var appBob struct {
 		ID string `json:"id"`
 	}
 	bobRes.JSON(t, &appBob)
+	env.Do(http.MethodPost, "/api/applications/"+appBob.ID+"/status", map[string]any{"status": "offer"}, &bob).Expect(t, http.StatusOK)
 
 	// ทดสอบ DBExecutor โดยตรงกับทุก tool และยืนยัน user isolation
 	exec := chat.NewDBExecutor(env.Q, func() time.Time { return env.Now })
@@ -302,12 +303,17 @@ func TestChatEvaluationSuite36Questions(t *testing.T) {
 	rBeta.JSON(t, &beta)
 
 	// ข้อมูลของ Bob ต้องไม่หลุดมาในทุกข้อ
-	env.Do(http.MethodPost, "/api/applications", map[string]any{
+	rBob := env.Do(http.MethodPost, "/api/applications", map[string]any{
 		"companyName": "Bob Private Corp",
 		"position":    "CTO",
 		"jobType":     "full_time",
-		"status":      "offer",
+		"status":      "waiting",
 	}, &bob).Expect(t, http.StatusCreated)
+	var bobApp struct {
+		ID string `json:"id"`
+	}
+	rBob.JSON(t, &bobApp)
+	env.Do(http.MethodPost, "/api/applications/"+bobApp.ID+"/status", map[string]any{"status": "offer"}, &bob).Expect(t, http.StatusOK)
 
 	cases := []evalCase{
 		// รอบ 1: นับ/รายการ/รายละเอียด/เช็กซ้ำ/งานวันนี้/สถิติ/วิธีใช้ (16 ข้อ)
@@ -396,5 +402,136 @@ func TestChatEvaluationSuite36Questions(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestChatVisionCreateApplicationDuplicateWarningAndUpdateInterview(t *testing.T) {
+	var sawImages int
+	provider := &scriptedProvider{
+		handler: func(_ context.Context, req chat.CompletionRequest) (chat.CompletionResponse, error) {
+			last := req.Messages[len(req.Messages)-1]
+			if last.Role == "user" {
+				sawImages = len(last.Images)
+				return chat.CompletionResponse{
+					ToolCalls: []chat.ToolCall{{
+						ID:   "tc-create",
+						Name: "propose_create_application",
+						Arguments: `{
+							"companyName": "Alpha Tech",
+							"position": "Frontend Engineer",
+							"jobType": "full_time",
+							"status": "waiting",
+							"appliedDate": "2026-06-16",
+							"interviewRound": "HR Screen",
+							"interviewStartsAt": "2026-06-20T10:00:00+07:00",
+							"summary": "เพิ่มใบสมัคร Alpha Tech ตำแหน่ง Frontend Engineer"
+						}`,
+					}},
+				}, nil
+			}
+			return chat.CompletionResponse{Content: "วิเคราะห์รูปภาพแล้วและเตรียมการ์ดสร้างใบสมัครให้ตรวจสอบและแก้ไขก่อนบันทึก"}, nil
+		},
+	}
+
+	env := apitest.NewWithChat(t, provider, chat.Config{DailyLimit: 0})
+	env.Now = time.Date(2026, 6, 16, 2, 0, 0, 0, time.UTC)
+
+	alice := env.Login("alice-vision")
+	bob := env.Login("bob-vision")
+
+	// Alice มี Alpha Tech อยู่แล้ว + 1 นัดสัมภาษณ์
+	resA := env.Do(http.MethodPost, "/api/applications", map[string]any{
+		"companyName": "Alpha Tech",
+		"position":    "Backend Engineer",
+		"jobType":     "full_time",
+		"status":      "waiting",
+	}, &alice).Expect(t, http.StatusCreated)
+	var appAlice struct {
+		ID string `json:"id"`
+	}
+	resA.JSON(t, &appAlice)
+	ivResA := env.Do(http.MethodPost, "/api/applications/"+appAlice.ID+"/interviews", map[string]any{
+		"round":    "Round 1",
+		"startsAt": "2026-06-18T03:00:00Z",
+	}, &alice).Expect(t, http.StatusCreated)
+	var ivAlice struct {
+		ID string `json:"id"`
+	}
+	ivResA.JSON(t, &ivAlice)
+
+	// Bob มีใบสมัคร + นัดสัมภาษณ์ของตัวเอง
+	resB := env.Do(http.MethodPost, "/api/applications", map[string]any{
+		"companyName": "Bob Private Corp",
+		"position":    "Engineer",
+		"jobType":     "full_time",
+		"status":      "waiting",
+	}, &bob).Expect(t, http.StatusCreated)
+	var appBob struct {
+		ID string `json:"id"`
+	}
+	resB.JSON(t, &appBob)
+	ivResB := env.Do(http.MethodPost, "/api/applications/"+appBob.ID+"/interviews", map[string]any{
+		"round":    "Secret Round",
+		"startsAt": "2026-06-19T03:00:00Z",
+	}, &bob).Expect(t, http.StatusCreated)
+	var ivBob struct {
+		ID string `json:"id"`
+	}
+	ivResB.JSON(t, &ivBob)
+
+	// 1. ส่งรูปอย่างเดียว (message ว่าง) -> ผ่านและสร้าง proposal พร้อม duplicate warning โดยไม่บล็อกและไม่เขียน DB
+	chatRes := env.Do(http.MethodPost, "/api/chat", map[string]any{
+		"message": "",
+		"images": []map[string]any{{
+			"mimeType":   "image/png",
+			"dataBase64": makePNGBase64(t),
+		}},
+	}, &alice).Expect(t, http.StatusOK)
+	var out chat.ChatResponse
+	chatRes.JSON(t, &out)
+	if sawImages != 1 {
+		t.Fatalf("sawImages = %d, want 1", sawImages)
+	}
+	if len(out.ProposedChanges) != 1 {
+		t.Fatalf("expected 1 proposal, got %+v", out.ProposedChanges)
+	}
+	p := out.ProposedChanges[0]
+	if p.Action != "create_application" || p.Endpoint != "/applications" || p.Method != "POST" {
+		t.Fatalf("unexpected proposal: %+v", p)
+	}
+	if p.DuplicateWarning == nil || p.DuplicateWarning.Outcome != "same_company" {
+		t.Fatalf("expected duplicate warning same_company, got %+v", p.DuplicateWarning)
+	}
+	if p.InitialInterview == nil || p.InitialInterview.Round != "HR Screen" {
+		t.Fatalf("expected initial interview on proposal, got %+v", p.InitialInterview)
+	}
+
+	// 2. รูปปลอม (SVG อ้างเป็น PNG) -> 400
+	env.Do(http.MethodPost, "/api/chat", map[string]any{
+		"message": "วิเคราะห์รูปนี้",
+		"images": []map[string]any{{
+			"mimeType":   "image/png",
+			"dataBase64": "PHN2Zz48L3N2Zz4=",
+		}},
+	}, &alice).Expect(t, http.StatusBadRequest)
+
+	// 3. update_interview: Alice แก้ของตัวเองได้ แต่แก้นัดของ Bob ไม่ได้
+	exec := chat.NewDBExecutor(env.Q, func() time.Time { return env.Now })
+	ctx := context.Background()
+
+	updOK := exec.Execute(ctx, alice.Row.ID, "propose_change", fmt.Sprintf(`{"action":"update_interview","applicationId":%q,"interviewId":%q,"startsAt":"2026-06-18T08:00:00+07:00","summary":"เลื่อนนัด Round 1"}`, appAlice.ID, ivAlice.ID))
+	if updOK.Proposal == nil || updOK.Proposal.Endpoint != "/interviews/"+ivAlice.ID || updOK.Proposal.Method != "PATCH" {
+		t.Fatalf("expected valid update_interview proposal, got %+v", updOK)
+	}
+
+	updCross := exec.Execute(ctx, alice.Row.ID, "propose_change", fmt.Sprintf(`{"action":"update_interview","applicationId":%q,"interviewId":%q,"round":"Hijacked","summary":"x"}`, appAlice.ID, ivBob.ID))
+	if updCross.Proposal != nil {
+		t.Fatal("Alice must not be able to propose updates to Bob's interview")
+	}
+
+	// 4. propose_create_application ของ Alice ต้องไม่เห็น duplicate ของ Bob
+	noBobDup := exec.Execute(ctx, alice.Row.ID, "propose_create_application", `{"companyName":"Bob Private Corp","position":"Engineer","jobType":"full_time","summary":"add"}`)
+	if noBobDup.Proposal == nil || noBobDup.Proposal.DuplicateWarning != nil {
+		t.Fatalf("Alice must not receive duplicate warning from Bob's company: %+v", noBobDup.Proposal)
 	}
 }

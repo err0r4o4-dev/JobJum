@@ -70,10 +70,15 @@ func BadRequest(msg string) error {
 	return echo.NewHTTPError(http.StatusBadRequest, msg)
 }
 
-// DecodeJSON อ่าน body แบบจำกัดขนาด และไม่รับ field ที่ไม่รู้จัก
+// DecodeJSON อ่าน body แบบจำกัดขนาด MaxBodyBytes และไม่รับ field ที่ไม่รู้จัก
 func DecodeJSON(c *echo.Context, v any) error {
+	return DecodeJSONLimit(c, v, MaxBodyBytes)
+}
+
+// DecodeJSONLimit อ่าน body แบบจำกัดขนาดที่กำหนดเอง และไม่รับ field ที่ไม่รู้จัก
+func DecodeJSONLimit(c *echo.Context, v any, maxBytes int64) error {
 	r := c.Request()
-	r.Body = http.MaxBytesReader(c.Response(), r.Body, MaxBodyBytes)
+	r.Body = http.MaxBytesReader(c.Response(), r.Body, maxBytes)
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
