@@ -56,20 +56,22 @@ async function renderTodayPage(data: TodayResponse): Promise<string> {
 describe("groupChecklistByApplication", () => {
   it("groups items by applicationId preserving order and keeps same-company roles separate", () => {
     const groups = groupChecklistByApplication([
-      { id: "c1", applicationId: "app-1", companyName: "KBTG", position: "Backend Intern", label: "ส่ง Resume", isDone: false },
-      { id: "c2", applicationId: "app-2", companyName: "KBTG", position: "Frontend Intern", label: "ส่ง Portfolio", isDone: false },
-      { id: "c3", applicationId: "app-1", companyName: "KBTG", position: "Backend Intern", label: "ขอหนังสือมหาวิทยาลัย", isDone: false },
-      { id: "c4", applicationId: "app-3", companyName: "Agoda", position: "Software Engineer", label: "เตรียมสัมภาษณ์", isDone: false },
+      { id: "c1", applicationId: "app-1", companyName: "KBTG", companyDomain: "kbtg.tech", companyLogoUrl: null, position: "Backend Intern", label: "ส่ง Resume", isDone: false },
+      { id: "c2", applicationId: "app-2", companyName: "KBTG", companyDomain: "kbtg.tech", companyLogoUrl: null, position: "Frontend Intern", label: "ส่ง Portfolio", isDone: false },
+      { id: "c3", applicationId: "app-1", companyName: "KBTG", companyDomain: "kbtg.tech", companyLogoUrl: null, position: "Backend Intern", label: "ขอหนังสือมหาวิทยาลัย", isDone: false },
+      { id: "c4", applicationId: "app-3", companyName: "Agoda", companyDomain: null, companyLogoUrl: null, position: "Software Engineer", label: "เตรียมสัมภาษณ์", isDone: false },
     ]);
 
     expect(groups).toHaveLength(3);
     expect(groups[0]).toEqual({
       applicationId: "app-1",
       companyName: "KBTG",
+      companyDomain: "kbtg.tech",
+      companyLogoUrl: null,
       position: "Backend Intern",
       items: [
-        { id: "c1", applicationId: "app-1", companyName: "KBTG", position: "Backend Intern", label: "ส่ง Resume", isDone: false },
-        { id: "c3", applicationId: "app-1", companyName: "KBTG", position: "Backend Intern", label: "ขอหนังสือมหาวิทยาลัย", isDone: false },
+        { id: "c1", applicationId: "app-1", companyName: "KBTG", companyDomain: "kbtg.tech", companyLogoUrl: null, position: "Backend Intern", label: "ส่ง Resume", isDone: false },
+        { id: "c3", applicationId: "app-1", companyName: "KBTG", companyDomain: "kbtg.tech", companyLogoUrl: null, position: "Backend Intern", label: "ขอหนังสือมหาวิทยาลัย", isDone: false },
       ],
     });
     expect(groups[1]?.applicationId).toBe("app-2");
@@ -83,10 +85,10 @@ describe("TodayPage grouped lists and progressive disclosure", () => {
     const html = await renderTodayPage(
       makeTodayResponse({
         pendingChecklist: [
-          { id: "c1", applicationId: "app-1", companyName: "KBTG", position: "Backend Intern", label: "ส่ง Resume", isDone: false },
-          { id: "c2", applicationId: "app-1", companyName: "KBTG", position: "Backend Intern", label: "ขอหนังสือมหาวิทยาลัย", isDone: false },
-          { id: "c3", applicationId: "app-2", companyName: "Agoda", position: "Fullstack Engineer", label: "เตรียม LeetCode", isDone: false },
-          { id: "c4", applicationId: "app-3", companyName: "LINE MAN", position: "Data Analyst", label: "ตรวจสอบพอร์ต", isDone: false },
+          { id: "c1", applicationId: "app-1", companyName: "KBTG", companyDomain: null, companyLogoUrl: null, position: "Backend Intern", label: "ส่ง Resume", isDone: false },
+          { id: "c2", applicationId: "app-1", companyName: "KBTG", companyDomain: null, companyLogoUrl: null, position: "Backend Intern", label: "ขอหนังสือมหาวิทยาลัย", isDone: false },
+          { id: "c3", applicationId: "app-2", companyName: "Agoda", companyDomain: null, companyLogoUrl: null, position: "Fullstack Engineer", label: "เตรียม LeetCode", isDone: false },
+          { id: "c4", applicationId: "app-3", companyName: "LINE MAN", companyDomain: null, companyLogoUrl: null, position: "Data Analyst", label: "ตรวจสอบพอร์ต", isDone: false },
         ],
       }),
     );
@@ -106,6 +108,8 @@ describe("TodayPage grouped lists and progressive disclosure", () => {
       id: `c-${n}`,
       applicationId: `app-${n}`,
       companyName: `Company ${n}`,
+      companyDomain: null,
+      companyLogoUrl: null,
       position: `Role ${n}`,
       label: `Task ${n}`,
       isDone: false,
@@ -123,12 +127,12 @@ describe("TodayPage grouped lists and progressive disclosure", () => {
       makeTodayResponse({
         today: "2026-12-19",
         upcomingDeadlines: [
-          { applicationId: "d1", companyName: "FastCo", position: "Dev", deadlineDate: "2026-12-19" },
-          { applicationId: "d2", companyName: "NextCo", position: "QA", deadlineDate: "2026-12-20" },
-          { applicationId: "d3", companyName: "LaterCo", position: "PM", deadlineDate: "2026-12-22" },
+          { applicationId: "d1", companyName: "FastCo", companyDomain: null, companyLogoUrl: null, position: "Dev", deadlineDate: "2026-12-19" },
+          { applicationId: "d2", companyName: "NextCo", companyDomain: null, companyLogoUrl: null, position: "QA", deadlineDate: "2026-12-20" },
+          { applicationId: "d3", companyName: "LaterCo", companyDomain: null, companyLogoUrl: null, position: "PM", deadlineDate: "2026-12-22" },
         ],
         silentApplications: [
-          { applicationId: "s1", companyName: "SilentCo", position: "Backend", appliedDate: "2026-12-01", followUpDate: "2026-12-10" },
+          { applicationId: "s1", companyName: "SilentCo", companyDomain: null, companyLogoUrl: null, position: "Backend", appliedDate: "2026-12-01", followUpDate: "2026-12-10" },
         ],
       }),
     );

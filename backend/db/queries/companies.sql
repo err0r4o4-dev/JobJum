@@ -37,3 +37,37 @@ INSERT INTO company_aliases (company_id, alias, normalized_alias)
 SELECT c.id, @alias, @normalized_alias FROM companies c WHERE c.id = @company_id AND c.user_id = @user_id
 ON CONFLICT (company_id, normalized_alias) DO UPDATE SET alias = company_aliases.alias
 RETURNING *;
+
+-- name: GetCompanySummary :one
+SELECT c.id, c.name, c.domain, cl.updated_at AS logo_updated_at
+FROM companies c
+LEFT JOIN company_logos cl ON cl.company_id = c.id
+WHERE c.id = @id AND c.user_id = @user_id;
+
+-- name: UpdateCompanyDomain :one
+UPDATE companies
+SET domain = sqlc.narg('domain')
+WHERE id = @id AND user_id = @user_id
+RETURNING id, name, domain;
+
+-- name: GetCompanyLogo :one
+SELECT cl.mime_type, cl.data, cl.updated_at
+FROM company_logos cl
+JOIN companies c ON c.id = cl.company_id
+WHERE cl.company_id = @company_id AND c.user_id = @user_id;
+
+-- name: UpsertCompanyLogo :one
+INSERT INTO company_logos (company_id, mime_type, data, updated_at)
+SELECT c.id, @mime_type, @data, now()
+FROM companies c
+WHERE c.id = @company_id AND c.user_id = @user_id
+ON CONFLICT (company_id) DO UPDATE
+SET mime_type = EXCLUDED.mime_type,
+    data = EXCLUDED.data,
+    updated_at = now()
+RETURNING company_id, mime_type, updated_at;
+
+-- name: DeleteCompanyLogo :exec
+DELETE FROM company_logos cl
+USING companies c
+WHERE cl.company_id = c.id AND c.id = @company_id AND c.user_id = @user_id;

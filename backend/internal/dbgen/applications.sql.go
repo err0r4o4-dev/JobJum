@@ -164,8 +164,10 @@ func (q *Queries) DeleteApplication(ctx context.Context, arg DeleteApplicationPa
 }
 
 const getApplication = `-- name: GetApplication :one
-SELECT a.id, a.user_id, a.company_id, a.position, a.job_type, a.url, a.normalized_url, a.channel, a.location, a.salary_min, a.salary_max, a.status, a.deadline_date, a.applied_date, a.follow_up_date, a.notes, a.status_updated_at, a.created_at, a.updated_at, c.name AS company_name
-FROM applications a JOIN companies c ON c.id = a.company_id
+SELECT a.id, a.user_id, a.company_id, a.position, a.job_type, a.url, a.normalized_url, a.channel, a.location, a.salary_min, a.salary_max, a.status, a.deadline_date, a.applied_date, a.follow_up_date, a.notes, a.status_updated_at, a.created_at, a.updated_at, c.name AS company_name, c.domain AS company_domain, cl.updated_at AS company_logo_updated_at
+FROM applications a
+JOIN companies c ON c.id = a.company_id
+LEFT JOIN company_logos cl ON cl.company_id = c.id
 WHERE a.id = $1 AND a.user_id = $2
 `
 
@@ -175,26 +177,28 @@ type GetApplicationParams struct {
 }
 
 type GetApplicationRow struct {
-	ID              pgtype.UUID
-	UserID          pgtype.UUID
-	CompanyID       pgtype.UUID
-	Position        string
-	JobType         string
-	Url             *string
-	NormalizedUrl   *string
-	Channel         *string
-	Location        *string
-	SalaryMin       *int32
-	SalaryMax       *int32
-	Status          string
-	DeadlineDate    *time.Time
-	AppliedDate     *time.Time
-	FollowUpDate    *time.Time
-	Notes           string
-	StatusUpdatedAt time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	CompanyName     string
+	ID                   pgtype.UUID
+	UserID               pgtype.UUID
+	CompanyID            pgtype.UUID
+	Position             string
+	JobType              string
+	Url                  *string
+	NormalizedUrl        *string
+	Channel              *string
+	Location             *string
+	SalaryMin            *int32
+	SalaryMax            *int32
+	Status               string
+	DeadlineDate         *time.Time
+	AppliedDate          *time.Time
+	FollowUpDate         *time.Time
+	Notes                string
+	StatusUpdatedAt      time.Time
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	CompanyName          string
+	CompanyDomain        *string
+	CompanyLogoUpdatedAt *time.Time
 }
 
 func (q *Queries) GetApplication(ctx context.Context, arg GetApplicationParams) (GetApplicationRow, error) {
@@ -221,6 +225,8 @@ func (q *Queries) GetApplication(ctx context.Context, arg GetApplicationParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompanyName,
+		&i.CompanyDomain,
+		&i.CompanyLogoUpdatedAt,
 	)
 	return i, err
 }
@@ -300,8 +306,10 @@ func (q *Queries) ListApplicationEvents(ctx context.Context, arg ListApplication
 }
 
 const listApplications = `-- name: ListApplications :many
-SELECT a.id, a.user_id, a.company_id, a.position, a.job_type, a.url, a.normalized_url, a.channel, a.location, a.salary_min, a.salary_max, a.status, a.deadline_date, a.applied_date, a.follow_up_date, a.notes, a.status_updated_at, a.created_at, a.updated_at, c.name AS company_name
-FROM applications a JOIN companies c ON c.id = a.company_id
+SELECT a.id, a.user_id, a.company_id, a.position, a.job_type, a.url, a.normalized_url, a.channel, a.location, a.salary_min, a.salary_max, a.status, a.deadline_date, a.applied_date, a.follow_up_date, a.notes, a.status_updated_at, a.created_at, a.updated_at, c.name AS company_name, c.domain AS company_domain, cl.updated_at AS company_logo_updated_at
+FROM applications a
+JOIN companies c ON c.id = a.company_id
+LEFT JOIN company_logos cl ON cl.company_id = c.id
 WHERE a.user_id = $1
   AND ($2::text IS NULL OR a.status = $2::text)
   AND ($3::text IS NULL OR a.job_type = $3::text)
@@ -328,26 +336,28 @@ type ListApplicationsParams struct {
 }
 
 type ListApplicationsRow struct {
-	ID              pgtype.UUID
-	UserID          pgtype.UUID
-	CompanyID       pgtype.UUID
-	Position        string
-	JobType         string
-	Url             *string
-	NormalizedUrl   *string
-	Channel         *string
-	Location        *string
-	SalaryMin       *int32
-	SalaryMax       *int32
-	Status          string
-	DeadlineDate    *time.Time
-	AppliedDate     *time.Time
-	FollowUpDate    *time.Time
-	Notes           string
-	StatusUpdatedAt time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	CompanyName     string
+	ID                   pgtype.UUID
+	UserID               pgtype.UUID
+	CompanyID            pgtype.UUID
+	Position             string
+	JobType              string
+	Url                  *string
+	NormalizedUrl        *string
+	Channel              *string
+	Location             *string
+	SalaryMin            *int32
+	SalaryMax            *int32
+	Status               string
+	DeadlineDate         *time.Time
+	AppliedDate          *time.Time
+	FollowUpDate         *time.Time
+	Notes                string
+	StatusUpdatedAt      time.Time
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	CompanyName          string
+	CompanyDomain        *string
+	CompanyLogoUpdatedAt *time.Time
 }
 
 func (q *Queries) ListApplications(ctx context.Context, arg ListApplicationsParams) ([]ListApplicationsRow, error) {
@@ -388,6 +398,8 @@ func (q *Queries) ListApplications(ctx context.Context, arg ListApplicationsPara
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.CompanyName,
+			&i.CompanyDomain,
+			&i.CompanyLogoUpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -400,8 +412,10 @@ func (q *Queries) ListApplications(ctx context.Context, arg ListApplicationsPara
 }
 
 const listApplicationsByCompany = `-- name: ListApplicationsByCompany :many
-SELECT a.id, a.user_id, a.company_id, a.position, a.job_type, a.url, a.normalized_url, a.channel, a.location, a.salary_min, a.salary_max, a.status, a.deadline_date, a.applied_date, a.follow_up_date, a.notes, a.status_updated_at, a.created_at, a.updated_at, c.name AS company_name
-FROM applications a JOIN companies c ON c.id = a.company_id
+SELECT a.id, a.user_id, a.company_id, a.position, a.job_type, a.url, a.normalized_url, a.channel, a.location, a.salary_min, a.salary_max, a.status, a.deadline_date, a.applied_date, a.follow_up_date, a.notes, a.status_updated_at, a.created_at, a.updated_at, c.name AS company_name, c.domain AS company_domain, cl.updated_at AS company_logo_updated_at
+FROM applications a
+JOIN companies c ON c.id = a.company_id
+LEFT JOIN company_logos cl ON cl.company_id = c.id
 WHERE a.user_id = $1 AND a.company_id = $2
 ORDER BY a.updated_at DESC
 `
@@ -412,26 +426,28 @@ type ListApplicationsByCompanyParams struct {
 }
 
 type ListApplicationsByCompanyRow struct {
-	ID              pgtype.UUID
-	UserID          pgtype.UUID
-	CompanyID       pgtype.UUID
-	Position        string
-	JobType         string
-	Url             *string
-	NormalizedUrl   *string
-	Channel         *string
-	Location        *string
-	SalaryMin       *int32
-	SalaryMax       *int32
-	Status          string
-	DeadlineDate    *time.Time
-	AppliedDate     *time.Time
-	FollowUpDate    *time.Time
-	Notes           string
-	StatusUpdatedAt time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	CompanyName     string
+	ID                   pgtype.UUID
+	UserID               pgtype.UUID
+	CompanyID            pgtype.UUID
+	Position             string
+	JobType              string
+	Url                  *string
+	NormalizedUrl        *string
+	Channel              *string
+	Location             *string
+	SalaryMin            *int32
+	SalaryMax            *int32
+	Status               string
+	DeadlineDate         *time.Time
+	AppliedDate          *time.Time
+	FollowUpDate         *time.Time
+	Notes                string
+	StatusUpdatedAt      time.Time
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	CompanyName          string
+	CompanyDomain        *string
+	CompanyLogoUpdatedAt *time.Time
 }
 
 func (q *Queries) ListApplicationsByCompany(ctx context.Context, arg ListApplicationsByCompanyParams) ([]ListApplicationsByCompanyRow, error) {
@@ -464,6 +480,8 @@ func (q *Queries) ListApplicationsByCompany(ctx context.Context, arg ListApplica
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.CompanyName,
+			&i.CompanyDomain,
+			&i.CompanyLogoUpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -476,8 +494,10 @@ func (q *Queries) ListApplicationsByCompany(ctx context.Context, arg ListApplica
 }
 
 const listApplicationsByURL = `-- name: ListApplicationsByURL :many
-SELECT a.id, a.user_id, a.company_id, a.position, a.job_type, a.url, a.normalized_url, a.channel, a.location, a.salary_min, a.salary_max, a.status, a.deadline_date, a.applied_date, a.follow_up_date, a.notes, a.status_updated_at, a.created_at, a.updated_at, c.name AS company_name
-FROM applications a JOIN companies c ON c.id = a.company_id
+SELECT a.id, a.user_id, a.company_id, a.position, a.job_type, a.url, a.normalized_url, a.channel, a.location, a.salary_min, a.salary_max, a.status, a.deadline_date, a.applied_date, a.follow_up_date, a.notes, a.status_updated_at, a.created_at, a.updated_at, c.name AS company_name, c.domain AS company_domain, cl.updated_at AS company_logo_updated_at
+FROM applications a
+JOIN companies c ON c.id = a.company_id
+LEFT JOIN company_logos cl ON cl.company_id = c.id
 WHERE a.user_id = $1 AND a.normalized_url = $2
 ORDER BY a.updated_at DESC
 `
@@ -488,26 +508,28 @@ type ListApplicationsByURLParams struct {
 }
 
 type ListApplicationsByURLRow struct {
-	ID              pgtype.UUID
-	UserID          pgtype.UUID
-	CompanyID       pgtype.UUID
-	Position        string
-	JobType         string
-	Url             *string
-	NormalizedUrl   *string
-	Channel         *string
-	Location        *string
-	SalaryMin       *int32
-	SalaryMax       *int32
-	Status          string
-	DeadlineDate    *time.Time
-	AppliedDate     *time.Time
-	FollowUpDate    *time.Time
-	Notes           string
-	StatusUpdatedAt time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	CompanyName     string
+	ID                   pgtype.UUID
+	UserID               pgtype.UUID
+	CompanyID            pgtype.UUID
+	Position             string
+	JobType              string
+	Url                  *string
+	NormalizedUrl        *string
+	Channel              *string
+	Location             *string
+	SalaryMin            *int32
+	SalaryMax            *int32
+	Status               string
+	DeadlineDate         *time.Time
+	AppliedDate          *time.Time
+	FollowUpDate         *time.Time
+	Notes                string
+	StatusUpdatedAt      time.Time
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	CompanyName          string
+	CompanyDomain        *string
+	CompanyLogoUpdatedAt *time.Time
 }
 
 func (q *Queries) ListApplicationsByURL(ctx context.Context, arg ListApplicationsByURLParams) ([]ListApplicationsByURLRow, error) {
@@ -540,6 +562,8 @@ func (q *Queries) ListApplicationsByURL(ctx context.Context, arg ListApplication
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.CompanyName,
+			&i.CompanyDomain,
+			&i.CompanyLogoUpdatedAt,
 		); err != nil {
 			return nil, err
 		}

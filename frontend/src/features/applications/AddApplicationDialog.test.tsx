@@ -275,6 +275,8 @@ describe("AddApplicationForm direct entry layout", () => {
             id: "app-latest",
             companyId: "comp-1",
             companyName: "KBTG",
+            companyDomain: null,
+            companyLogoUrl: null,
             position: "Software Contractor",
             jobType: "contract",
             url: null,

@@ -13,16 +13,20 @@ INSERT INTO application_events (application_id, from_status, to_status)
 VALUES (@application_id, sqlc.narg('from_status'), @to_status);
 
 -- name: GetApplication :one
-SELECT a.*, c.name AS company_name
-FROM applications a JOIN companies c ON c.id = a.company_id
+SELECT a.*, c.name AS company_name, c.domain AS company_domain, cl.updated_at AS company_logo_updated_at
+FROM applications a
+JOIN companies c ON c.id = a.company_id
+LEFT JOIN company_logos cl ON cl.company_id = c.id
 WHERE a.id = @id AND a.user_id = @user_id;
 
 -- name: GetApplicationForUpdate :one
 SELECT * FROM applications WHERE id = @id AND user_id = @user_id FOR UPDATE;
 
 -- name: ListApplications :many
-SELECT a.*, c.name AS company_name
-FROM applications a JOIN companies c ON c.id = a.company_id
+SELECT a.*, c.name AS company_name, c.domain AS company_domain, cl.updated_at AS company_logo_updated_at
+FROM applications a
+JOIN companies c ON c.id = a.company_id
+LEFT JOIN company_logos cl ON cl.company_id = c.id
 WHERE a.user_id = @user_id
   AND (sqlc.narg('status')::text IS NULL OR a.status = sqlc.narg('status')::text)
   AND (sqlc.narg('job_type')::text IS NULL OR a.job_type = sqlc.narg('job_type')::text)
@@ -45,14 +49,18 @@ SELECT count(*)::int FROM applications
 WHERE user_id = @user_id AND status = 'waiting' AND follow_up_date < @today::date;
 
 -- name: ListApplicationsByURL :many
-SELECT a.*, c.name AS company_name
-FROM applications a JOIN companies c ON c.id = a.company_id
+SELECT a.*, c.name AS company_name, c.domain AS company_domain, cl.updated_at AS company_logo_updated_at
+FROM applications a
+JOIN companies c ON c.id = a.company_id
+LEFT JOIN company_logos cl ON cl.company_id = c.id
 WHERE a.user_id = @user_id AND a.normalized_url = @normalized_url
 ORDER BY a.updated_at DESC;
 
 -- name: ListApplicationsByCompany :many
-SELECT a.*, c.name AS company_name
-FROM applications a JOIN companies c ON c.id = a.company_id
+SELECT a.*, c.name AS company_name, c.domain AS company_domain, cl.updated_at AS company_logo_updated_at
+FROM applications a
+JOIN companies c ON c.id = a.company_id
+LEFT JOIN company_logos cl ON cl.company_id = c.id
 WHERE a.user_id = @user_id AND a.company_id = @company_id
 ORDER BY a.updated_at DESC;
 

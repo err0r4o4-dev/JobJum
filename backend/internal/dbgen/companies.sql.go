@@ -7,6 +7,7 @@ package dbgen
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -73,6 +74,22 @@ func (q *Queries) CreateCompanyAlias(ctx context.Context, arg CreateCompanyAlias
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const deleteCompanyLogo = `-- name: DeleteCompanyLogo :exec
+DELETE FROM company_logos cl
+USING companies c
+WHERE cl.company_id = c.id AND c.id = $1 AND c.user_id = $2
+`
+
+type DeleteCompanyLogoParams struct {
+	CompanyID pgtype.UUID
+	UserID    pgtype.UUID
+}
+
+func (q *Queries) DeleteCompanyLogo(ctx context.Context, arg DeleteCompanyLogoParams) error {
+	_, err := q.db.Exec(ctx, deleteCompanyLogo, arg.CompanyID, arg.UserID)
+	return err
 }
 
 const findCompaniesByExactName = `-- name: FindCompaniesByExactName :many
@@ -205,6 +222,62 @@ func (q *Queries) GetCompany(ctx context.Context, arg GetCompanyParams) (Company
 	return i, err
 }
 
+const getCompanyLogo = `-- name: GetCompanyLogo :one
+SELECT cl.mime_type, cl.data, cl.updated_at
+FROM company_logos cl
+JOIN companies c ON c.id = cl.company_id
+WHERE cl.company_id = $1 AND c.user_id = $2
+`
+
+type GetCompanyLogoParams struct {
+	CompanyID pgtype.UUID
+	UserID    pgtype.UUID
+}
+
+type GetCompanyLogoRow struct {
+	MimeType  string
+	Data      []byte
+	UpdatedAt time.Time
+}
+
+func (q *Queries) GetCompanyLogo(ctx context.Context, arg GetCompanyLogoParams) (GetCompanyLogoRow, error) {
+	row := q.db.QueryRow(ctx, getCompanyLogo, arg.CompanyID, arg.UserID)
+	var i GetCompanyLogoRow
+	err := row.Scan(&i.MimeType, &i.Data, &i.UpdatedAt)
+	return i, err
+}
+
+const getCompanySummary = `-- name: GetCompanySummary :one
+SELECT c.id, c.name, c.domain, cl.updated_at AS logo_updated_at
+FROM companies c
+LEFT JOIN company_logos cl ON cl.company_id = c.id
+WHERE c.id = $1 AND c.user_id = $2
+`
+
+type GetCompanySummaryParams struct {
+	ID     pgtype.UUID
+	UserID pgtype.UUID
+}
+
+type GetCompanySummaryRow struct {
+	ID            pgtype.UUID
+	Name          string
+	Domain        *string
+	LogoUpdatedAt *time.Time
+}
+
+func (q *Queries) GetCompanySummary(ctx context.Context, arg GetCompanySummaryParams) (GetCompanySummaryRow, error) {
+	row := q.db.QueryRow(ctx, getCompanySummary, arg.ID, arg.UserID)
+	var i GetCompanySummaryRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Domain,
+		&i.LogoUpdatedAt,
+	)
+	return i, err
+}
+
 const setCompanyDomainIfEmpty = `-- name: SetCompanyDomainIfEmpty :exec
 UPDATE companies AS c SET domain = $1
 WHERE c.id = $2 AND c.user_id = $3 AND c.domain IS NULL
@@ -220,4 +293,67 @@ type SetCompanyDomainIfEmptyParams struct {
 func (q *Queries) SetCompanyDomainIfEmpty(ctx context.Context, arg SetCompanyDomainIfEmptyParams) error {
 	_, err := q.db.Exec(ctx, setCompanyDomainIfEmpty, arg.Domain, arg.ID, arg.UserID)
 	return err
+}
+
+const updateCompanyDomain = `-- name: UpdateCompanyDomain :one
+UPDATE companies
+SET domain = $1
+WHERE id = $2 AND user_id = $3
+RETURNING id, name, domain
+`
+
+type UpdateCompanyDomainParams struct {
+	Domain *string
+	ID     pgtype.UUID
+	UserID pgtype.UUID
+}
+
+type UpdateCompanyDomainRow struct {
+	ID     pgtype.UUID
+	Name   string
+	Domain *string
+}
+
+func (q *Queries) UpdateCompanyDomain(ctx context.Context, arg UpdateCompanyDomainParams) (UpdateCompanyDomainRow, error) {
+	row := q.db.QueryRow(ctx, updateCompanyDomain, arg.Domain, arg.ID, arg.UserID)
+	var i UpdateCompanyDomainRow
+	err := row.Scan(&i.ID, &i.Name, &i.Domain)
+	return i, err
+}
+
+const upsertCompanyLogo = `-- name: UpsertCompanyLogo :one
+INSERT INTO company_logos (company_id, mime_type, data, updated_at)
+SELECT c.id, $1, $2, now()
+FROM companies c
+WHERE c.id = $3 AND c.user_id = $4
+ON CONFLICT (company_id) DO UPDATE
+SET mime_type = EXCLUDED.mime_type,
+    data = EXCLUDED.data,
+    updated_at = now()
+RETURNING company_id, mime_type, updated_at
+`
+
+type UpsertCompanyLogoParams struct {
+	MimeType  string
+	Data      []byte
+	CompanyID pgtype.UUID
+	UserID    pgtype.UUID
+}
+
+type UpsertCompanyLogoRow struct {
+	CompanyID pgtype.UUID
+	MimeType  string
+	UpdatedAt time.Time
+}
+
+func (q *Queries) UpsertCompanyLogo(ctx context.Context, arg UpsertCompanyLogoParams) (UpsertCompanyLogoRow, error) {
+	row := q.db.QueryRow(ctx, upsertCompanyLogo,
+		arg.MimeType,
+		arg.Data,
+		arg.CompanyID,
+		arg.UserID,
+	)
+	var i UpsertCompanyLogoRow
+	err := row.Scan(&i.CompanyID, &i.MimeType, &i.UpdatedAt)
+	return i, err
 }

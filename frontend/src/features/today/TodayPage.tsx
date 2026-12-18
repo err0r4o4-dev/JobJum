@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useAddJob } from "@/app/AddJobContext";
 import { usePatchChecklistItem } from "@/features/checklist/api";
+import { CompanyLogo } from "@/features/companies/CompanyLogo";
 import { DuplicateCheckPanel } from "@/features/duplicate-check/DuplicateCheckPanel";
 import type { Locale } from "@/shared/i18n/locale";
 import { cn } from "@/shared/lib/cn";
@@ -219,8 +220,14 @@ export function TodayPage() {
                                   <span className="shrink-0 font-semibold text-event-interview">
                                     {iv.isToday ? t("today.interviewToday") : t("today.interviewTomorrow")}
                                   </span>
+                                  <CompanyLogo
+                                    name={iv.companyName}
+                                    domain={iv.companyDomain}
+                                    logoUrl={iv.companyLogoUrl}
+                                    size="xs"
+                                  />
                                   <span className="truncate text-text">
-                                    · {iv.companyName} — {iv.position} ({iv.round})
+                                    {iv.companyName} — {iv.position} ({iv.round})
                                   </span>
                                 </p>
                                 <span className="tabular text-xs font-medium text-text-muted">
@@ -253,8 +260,14 @@ export function TodayPage() {
                                   <span className="shrink-0 font-semibold text-event-follow-up">
                                     {t("today.followUpLabel")}
                                   </span>
+                                  <CompanyLogo
+                                    name={fu.companyName}
+                                    domain={fu.companyDomain}
+                                    logoUrl={fu.companyLogoUrl}
+                                    size="xs"
+                                  />
                                   <span className="truncate text-text">
-                                    · {fu.companyName} — {fu.position}
+                                    {fu.companyName} — {fu.position}
                                   </span>
                                 </p>
                                 <span className="tabular text-xs font-medium text-text-muted">
@@ -291,12 +304,18 @@ export function TodayPage() {
                                     onClick={() => toggleChecklistGroup(group.applicationId, idx)}
                                     className="flex min-w-0 flex-1 items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-surface-raised/80"
                                   >
-                                    <span className="flex min-w-0 items-center gap-2">
+                                    <span className="flex min-w-0 items-center gap-2.5">
                                       {isExpanded ? (
                                         <ChevronDown className="size-4 shrink-0 text-text-muted" aria-hidden />
                                       ) : (
                                         <ChevronRight className="size-4 shrink-0 text-text-muted" aria-hidden />
                                       )}
+                                      <CompanyLogo
+                                        name={group.companyName}
+                                        domain={group.companyDomain}
+                                        logoUrl={group.companyLogoUrl}
+                                        size="sm"
+                                      />
                                       <span className="min-w-0">
                                         <span className="block truncate text-sm font-semibold text-text">
                                           {group.companyName}
@@ -395,8 +414,16 @@ export function TodayPage() {
                               to={`/app/applications/${dl.applicationId}`}
                               className="flex flex-wrap items-center justify-between gap-2 text-sm transition-colors hover:text-primary"
                             >
-                              <span className="min-w-0 font-medium text-text">
-                                {dl.companyName} <span className="font-normal text-text-muted">— {dl.position}</span>
+                              <span className="flex min-w-0 items-center gap-2 font-medium text-text">
+                                <CompanyLogo
+                                  name={dl.companyName}
+                                  domain={dl.companyDomain}
+                                  logoUrl={dl.companyLogoUrl}
+                                  size="xs"
+                                />
+                                <span className="truncate">
+                                  {dl.companyName} <span className="font-normal text-text-muted">— {dl.position}</span>
+                                </span>
                               </span>
                               <span className="tabular flex shrink-0 items-center gap-2">
                                 {relativeLabel ? (
@@ -460,8 +487,16 @@ export function TodayPage() {
                               to={`/app/applications/${s.applicationId}`}
                               className="flex flex-wrap items-center justify-between gap-2 text-sm transition-colors hover:text-primary"
                             >
-                              <span className="min-w-0 font-medium text-text">
-                                {s.companyName} <span className="font-normal text-text-muted">— {s.position}</span>
+                              <span className="flex min-w-0 items-center gap-2 font-medium text-text">
+                                <CompanyLogo
+                                  name={s.companyName}
+                                  domain={s.companyDomain}
+                                  logoUrl={s.companyLogoUrl}
+                                  size="xs"
+                                />
+                                <span className="truncate">
+                                  {s.companyName} <span className="font-normal text-text-muted">— {s.position}</span>
+                                </span>
                               </span>
                               <span className="tabular flex shrink-0 items-center gap-2">
                                 {silentDays != null && silentDays > 0 ? (
@@ -524,9 +559,17 @@ export function TodayPage() {
                         to={`/app/applications/${app.id}`}
                         className="flex items-start justify-between gap-2.5 text-sm transition-colors hover:text-primary"
                       >
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-text">{app.companyName}</p>
-                          <p className="truncate text-xs text-text-muted">{app.position}</p>
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <CompanyLogo
+                            name={app.companyName}
+                            domain={app.companyDomain}
+                            logoUrl={app.companyLogoUrl}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-text">{app.companyName}</p>
+                            <p className="truncate text-xs text-text-muted">{app.position}</p>
+                          </div>
                         </div>
                         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                           <StatusBadge status={app.status} />

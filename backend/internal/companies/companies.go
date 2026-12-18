@@ -3,9 +3,13 @@ package companies
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -18,8 +22,25 @@ import (
 	"jobjum/backend/internal/platform/httpx"
 )
 
-// MaxNameLength ของชื่อบริษัทและชื่อเรียกอื่น
-const MaxNameLength = 200
+const (
+	MaxNameLength        = 200
+	MaxLogoBytes         = 128 * 1024
+	maxLogoJSONBodyBytes = 256 * 1024
+)
+
+var allowedLogoMimes = map[string]bool{
+	"image/png":  true,
+	"image/jpeg": true,
+	"image/webp": true,
+}
+
+func LogoURL(companyID pgtype.UUID, updatedAt *time.Time) *string {
+	if updatedAt == nil {
+		return nil
+	}
+	u := fmt.Sprintf("/api/companies/%s/logo?v=%d", httpx.UUIDString(companyID), updatedAt.UnixMilli())
+	return &u
+}
 
 // ResolveInput ระบุบริษัทด้วย id หรือด้วยชื่อ (และโดเมนจากลิงก์ถ้ามี)
 type ResolveInput struct {
@@ -92,7 +113,176 @@ func NewHandler(q *dbgen.Queries) *Handler { return &Handler{q: q} }
 
 // Register ผูก route ใต้ group ที่ต้องล็อกอินแล้ว
 func (h *Handler) Register(g *echo.Group) {
+	g.PATCH("/companies/:id", h.patch)
+	g.GET("/companies/:id/logo", h.getLogo)
+	g.PUT("/companies/:id/logo", h.putLogo)
+	g.DELETE("/companies/:id/logo", h.deleteLogo)
 	g.POST("/companies/:id/aliases", h.createAlias)
+}
+
+type companyResponse struct {
+	ID      string  `json:"id"`
+	Name    string  `json:"name"`
+	Domain  *string `json:"domain"`
+	LogoURL *string `json:"logoUrl"`
+}
+
+type uploadLogoRequest struct {
+	MimeType   string `json:"mimeType"`
+	DataBase64 string `json:"dataBase64"`
+}
+
+func toCompanyResponse(row dbgen.GetCompanySummaryRow) companyResponse {
+	return companyResponse{
+		ID:      httpx.UUIDString(row.ID),
+		Name:    row.Name,
+		Domain:  row.Domain,
+		LogoURL: LogoURL(row.ID, row.LogoUpdatedAt),
+	}
+}
+
+func (h *Handler) patch(c *echo.Context) error {
+	id, err := httpx.ParseUUID(c.Param("id"))
+	if err != nil {
+		return err
+	}
+	var raw map[string]json.RawMessage
+	if err := httpx.DecodeJSON(c, &raw); err != nil {
+		return err
+	}
+	for k := range raw {
+		if k != "domain" {
+			return httpx.BadRequest(k + " cannot be changed here")
+		}
+	}
+	ctx := c.Request().Context()
+	userID := auth.UserID(c)
+
+	if v, ok := raw["domain"]; ok {
+		var domainInput *string
+		if err := json.Unmarshal(v, &domainInput); err != nil {
+			return httpx.BadRequest("domain is invalid")
+		}
+		var normalized *string
+		if domainInput != nil {
+			trimmed := strings.TrimSpace(*domainInput)
+			if trimmed != "" {
+				n, nErr := duplicatecheck.NormalizeURL(trimmed)
+				if nErr != nil || n.Domain == "" {
+					return httpx.BadRequest("domain must be a valid website or domain")
+				}
+				if duplicatecheck.IsSharedDomain(n.Domain) {
+					return httpx.BadRequest("shared job board domains cannot be set as a company domain")
+				}
+				d := n.Domain
+				normalized = &d
+			}
+		}
+		_, err := h.q.UpdateCompanyDomain(ctx, dbgen.UpdateCompanyDomainParams{
+			ID:     id,
+			UserID: userID,
+			Domain: normalized,
+		})
+		if err != nil {
+			var pgErr *pgconn.PgError
+			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+				return echo.NewHTTPError(http.StatusConflict, "domain is already used by another company")
+			}
+			return httpx.NoRowsAs404(err)
+		}
+	}
+
+	summary, err := h.q.GetCompanySummary(ctx, dbgen.GetCompanySummaryParams{ID: id, UserID: userID})
+	if err != nil {
+		return httpx.NoRowsAs404(err)
+	}
+	return c.JSON(http.StatusOK, toCompanyResponse(summary))
+}
+
+func (h *Handler) getLogo(c *echo.Context) error {
+	id, err := httpx.ParseUUID(c.Param("id"))
+	if err != nil {
+		return err
+	}
+	row, err := h.q.GetCompanyLogo(c.Request().Context(), dbgen.GetCompanyLogoParams{
+		CompanyID: id,
+		UserID:    auth.UserID(c),
+	})
+	if err != nil {
+		return httpx.NoRowsAs404(err)
+	}
+	c.Response().Header().Set("X-Content-Type-Options", "nosniff")
+	c.Response().Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+	return c.Blob(http.StatusOK, row.MimeType, row.Data)
+}
+
+func (h *Handler) putLogo(c *echo.Context) error {
+	id, err := httpx.ParseUUID(c.Param("id"))
+	if err != nil {
+		return err
+	}
+	var req uploadLogoRequest
+	if err := httpx.DecodeJSONLimit(c, &req, maxLogoJSONBodyBytes); err != nil {
+		return err
+	}
+	mime := strings.ToLower(strings.TrimSpace(req.MimeType))
+	if !allowedLogoMimes[mime] {
+		return echo.NewHTTPError(http.StatusUnsupportedMediaType, "only PNG, JPEG, and WebP images are supported")
+	}
+	b64 := strings.TrimSpace(req.DataBase64)
+	if b64 == "" {
+		return httpx.BadRequest("dataBase64 is required")
+	}
+	raw, err := base64.StdEncoding.DecodeString(b64)
+	if err != nil {
+		return httpx.BadRequest("invalid base64 image")
+	}
+	if len(raw) == 0 {
+		return httpx.BadRequest("logo data is empty")
+	}
+	if len(raw) > MaxLogoBytes {
+		return echo.ErrStatusRequestEntityTooLarge
+	}
+	detected := http.DetectContentType(raw)
+	if !allowedLogoMimes[detected] || detected != mime {
+		return echo.NewHTTPError(http.StatusUnsupportedMediaType, "only PNG, JPEG, and WebP images are supported")
+	}
+	ctx := c.Request().Context()
+	userID := auth.UserID(c)
+	if _, err := h.q.UpsertCompanyLogo(ctx, dbgen.UpsertCompanyLogoParams{
+		CompanyID: id,
+		UserID:    userID,
+		MimeType:  detected,
+		Data:      raw,
+	}); err != nil {
+		return httpx.NoRowsAs404(err)
+	}
+	summary, err := h.q.GetCompanySummary(ctx, dbgen.GetCompanySummaryParams{ID: id, UserID: userID})
+	if err != nil {
+		return httpx.NoRowsAs404(err)
+	}
+	return c.JSON(http.StatusOK, toCompanyResponse(summary))
+}
+
+func (h *Handler) deleteLogo(c *echo.Context) error {
+	id, err := httpx.ParseUUID(c.Param("id"))
+	if err != nil {
+		return err
+	}
+	ctx := c.Request().Context()
+	userID := auth.UserID(c)
+	summary, err := h.q.GetCompanySummary(ctx, dbgen.GetCompanySummaryParams{ID: id, UserID: userID})
+	if err != nil {
+		return httpx.NoRowsAs404(err)
+	}
+	if err := h.q.DeleteCompanyLogo(ctx, dbgen.DeleteCompanyLogoParams{
+		CompanyID: id,
+		UserID:    userID,
+	}); err != nil {
+		return err
+	}
+	summary.LogoUpdatedAt = nil
+	return c.JSON(http.StatusOK, toCompanyResponse(summary))
 }
 
 type aliasRequest struct {

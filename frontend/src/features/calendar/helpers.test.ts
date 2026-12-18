@@ -19,6 +19,8 @@ function makeEvent(overrides: Partial<CalendarEvent> = {}): CalendarEvent {
     startsAt: null,
     applicationId: "app-1",
     companyName: "Agoda",
+    companyDomain: null,
+    companyLogoUrl: null,
     position: "Backend Engineer",
     status: "waiting",
     round: null,

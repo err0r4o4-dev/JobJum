@@ -2,6 +2,7 @@ import { CalendarClock, ChevronLeft, ChevronRight, Clock, Video } from "lucide-r
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { CompanyLogo } from "@/features/companies/CompanyLogo";
 import type { Locale } from "@/shared/i18n/locale";
 import { cn } from "@/shared/lib/cn";
 import { diffDays, formatDate, formatTime, todayBangkok } from "@/shared/lib/dates";
@@ -105,7 +106,13 @@ function CalendarEventRow({
           </div>
         </div>
 
-        <div className="mt-1.5 flex items-center gap-1.5 text-sm">
+        <div className="mt-1.5 flex items-center gap-2 text-sm">
+          <CompanyLogo
+            name={event.companyName}
+            domain={event.companyDomain}
+            logoUrl={event.companyLogoUrl}
+            size="xs"
+          />
           <div className="min-w-0 flex-1 truncate">
             <span className="font-semibold text-text">{event.companyName}</span>
             {detailParts.length > 0 ? (

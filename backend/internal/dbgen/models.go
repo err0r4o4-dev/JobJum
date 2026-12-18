@@ -73,6 +73,13 @@ type CompanyAlias struct {
 	CreatedAt       time.Time
 }
 
+type CompanyLogo struct {
+	CompanyID pgtype.UUID
+	MimeType  string
+	Data      []byte
+	UpdatedAt time.Time
+}
+
 type Interview struct {
 	ID             pgtype.UUID
 	ApplicationID  pgtype.UUID

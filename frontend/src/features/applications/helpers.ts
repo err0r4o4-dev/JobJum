@@ -4,6 +4,8 @@ import type { Application } from "./api";
 export interface CompanyApplicationGroup {
   companyId: string;
   companyName: string;
+  companyDomain: string | null;
+  companyLogoUrl: string | null;
   items: Application[];
 }
 
@@ -17,6 +19,8 @@ export function groupApplicationsByCompany(items: readonly Application[]): Compa
       map.set(item.companyId, {
         companyId: item.companyId,
         companyName: item.companyName,
+        companyDomain: item.companyDomain,
+        companyLogoUrl: item.companyLogoUrl,
         items: [item],
       });
     }

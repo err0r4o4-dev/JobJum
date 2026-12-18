@@ -147,6 +147,71 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/Error" }
+  /companies/{id}:
+    patch:
+      summary: แก้ไขหรือล้างโดเมนของบริษัท
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PatchCompany" }
+      responses:
+        "200":
+          description: ข้อมูลบริษัทหลังแก้ไข
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Company" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /companies/{id}/logo:
+    get:
+      summary: ดึงไฟล์โลโก้ที่ผู้ใช้อัปโหลดไว้ของบริษัท
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: ไฟล์รูปโลโก้ (PNG, JPEG หรือ WebP)
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      summary: อัปโหลดหรือแทนที่โลโก้ของบริษัท (PNG/JPEG/WebP ไม่เกิน 128 KB)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UploadCompanyLogo" }
+      responses:
+        "200":
+          description: บันทึกโลโก้แล้ว
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Company" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: ลบโลโก้ที่อัปโหลดเองของบริษัท
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: ลบโลโก้แล้ว
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Company" }
+        "404": { $ref: "#/components/responses/Error" }
   /companies/{id}/aliases:
     post:
       summary: บันทึกชื่อเรียกอื่นหลังผู้ใช้ยืนยันว่าเป็นบริษัทเดียวกัน
@@ -577,6 +642,26 @@ components:
         status: { $ref: "#/components/schemas/ApplicationStatus" }
         appliedDate: { type: [string, "null"], format: date }
         updatedAt: { type: string, format: date-time }
+    Company:
+      type: object
+      required: [id, name, domain, logoUrl]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        domain: { type: [string, "null"] }
+        logoUrl: { type: [string, "null"] }
+    PatchCompany:
+      type: object
+      properties:
+        domain: { type: [string, "null"] }
+    UploadCompanyLogo:
+      type: object
+      required: [mimeType, dataBase64]
+      properties:
+        mimeType:
+          type: string
+          enum: [image/png, image/jpeg, image/webp]
+        dataBase64: { type: string }
     CompanyAlias:
       type: object
       required: [id, companyId, alias]
@@ -586,11 +671,13 @@ components:
         alias: { type: string }
     Application:
       type: object
-      required: [id, companyId, companyName, position, jobType, url, channel, location, salaryMin, salaryMax, status, deadlineDate, appliedDate, followUpDate, notes, isSilent, statusUpdatedAt, createdAt, updatedAt]
+      required: [id, companyId, companyName, companyDomain, companyLogoUrl, position, jobType, url, channel, location, salaryMin, salaryMax, status, deadlineDate, appliedDate, followUpDate, notes, isSilent, statusUpdatedAt, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         companyId: { type: string, format: uuid }
         companyName: { type: string }
+        companyDomain: { type: [string, "null"] }
+        companyLogoUrl: { type: [string, "null"] }
         position: { type: string }
         jobType: { $ref: "#/components/schemas/JobType" }
         url: { type: [string, "null"] }
@@ -666,20 +753,24 @@ components:
         createdAt: { type: string, format: date-time }
     TodayFollowUp:
       type: object
-      required: [applicationId, companyName, position, status, followUpDate]
+      required: [applicationId, companyName, companyDomain, companyLogoUrl, position, status, followUpDate]
       properties:
         applicationId: { type: string, format: uuid }
         companyName: { type: string }
+        companyDomain: { type: [string, "null"] }
+        companyLogoUrl: { type: [string, "null"] }
         position: { type: string }
         status: { $ref: "#/components/schemas/ApplicationStatus" }
         followUpDate: { type: string, format: date }
     TodayInterview:
       type: object
-      required: [id, applicationId, companyName, position, round, startsAt, locationOrLink, isToday]
+      required: [id, applicationId, companyName, companyDomain, companyLogoUrl, position, round, startsAt, locationOrLink, isToday]
       properties:
         id: { type: string, format: uuid }
         applicationId: { type: string, format: uuid }
         companyName: { type: string }
+        companyDomain: { type: [string, "null"] }
+        companyLogoUrl: { type: [string, "null"] }
         position: { type: string }
         round: { type: string }
         startsAt: { type: string, format: date-time }
@@ -687,28 +778,34 @@ components:
         isToday: { type: boolean }
     TodayChecklistTask:
       type: object
-      required: [id, applicationId, companyName, position, label, isDone]
+      required: [id, applicationId, companyName, companyDomain, companyLogoUrl, position, label, isDone]
       properties:
         id: { type: string, format: uuid }
         applicationId: { type: string, format: uuid }
         companyName: { type: string }
+        companyDomain: { type: [string, "null"] }
+        companyLogoUrl: { type: [string, "null"] }
         position: { type: string }
         label: { type: string }
         isDone: { type: boolean }
     TodayDeadline:
       type: object
-      required: [applicationId, companyName, position, deadlineDate]
+      required: [applicationId, companyName, companyDomain, companyLogoUrl, position, deadlineDate]
       properties:
         applicationId: { type: string, format: uuid }
         companyName: { type: string }
+        companyDomain: { type: [string, "null"] }
+        companyLogoUrl: { type: [string, "null"] }
         position: { type: string }
         deadlineDate: { type: string, format: date }
     TodaySilent:
       type: object
-      required: [applicationId, companyName, position, appliedDate, followUpDate]
+      required: [applicationId, companyName, companyDomain, companyLogoUrl, position, appliedDate, followUpDate]
       properties:
         applicationId: { type: string, format: uuid }
         companyName: { type: string }
+        companyDomain: { type: [string, "null"] }
+        companyLogoUrl: { type: [string, "null"] }
         position: { type: string }
         appliedDate: { type: [string, "null"], format: date }
         followUpDate: { type: string, format: date }
@@ -745,7 +842,7 @@ components:
       enum: [deadline, follow_up, interview]
     CalendarEvent:
       type: object
-      required: [id, kind, date, startsAt, applicationId, companyName, position, status, round, locationOrLink]
+      required: [id, kind, date, startsAt, applicationId, companyName, companyDomain, companyLogoUrl, position, status, round, locationOrLink]
       properties:
         id: { type: string }
         kind: { $ref: "#/components/schemas/CalendarEventKind" }
@@ -753,6 +850,8 @@ components:
         startsAt: { type: [string, "null"], format: date-time }
         applicationId: { type: string, format: uuid }
         companyName: { type: string }
+        companyDomain: { type: [string, "null"] }
+        companyLogoUrl: { type: [string, "null"] }
         position: { type: string }
         status: { $ref: "#/components/schemas/ApplicationStatus" }
         round: { type: [string, "null"] }

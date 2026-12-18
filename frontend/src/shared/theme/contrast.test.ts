@@ -40,6 +40,9 @@ const pairs: Array<[string, string, number]> = [
   ...(["deadline", "follow-up", "interview"] as const).map(
     (k): [string, string, number] => [`event-${k}`, "surface", 4.5],
   ),
+  ...([0, 1, 2, 3, 4, 5] as const).map(
+    (i): [string, string, number] => [`avatar-${i}-fg`, `avatar-${i}-bg`, 4.5],
+  ),
 ];
 
 describe("contrastRatio", () => {

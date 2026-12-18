@@ -14,6 +14,8 @@ function makeEvent(overrides: Partial<CalendarEvent> & { id: string; date: strin
   return {
     applicationId: `app-${overrides.id}`,
     companyName: `Company ${overrides.id}`,
+    companyDomain: null,
+    companyLogoUrl: null,
     position: `Role ${overrides.id}`,
     status: "waiting",
     startsAt: null,

@@ -9,6 +9,7 @@ import (
 	"github.com/labstack/echo/v5"
 
 	"jobjum/backend/internal/auth"
+	"jobjum/backend/internal/companies"
 	"jobjum/backend/internal/dbgen"
 	"jobjum/backend/internal/domain"
 	"jobjum/backend/internal/platform/httpx"
@@ -29,6 +30,8 @@ type Event struct {
 	StartsAt       *time.Time `json:"startsAt"`
 	ApplicationID  string     `json:"applicationId"`
 	CompanyName    string     `json:"companyName"`
+	CompanyDomain  *string    `json:"companyDomain"`
+	CompanyLogoURL *string    `json:"companyLogoUrl"`
 	Position       string     `json:"position"`
 	Status         string     `json:"status"`
 	Round          *string    `json:"round"`
@@ -120,26 +123,30 @@ func (h *Handler) get(c *echo.Context) error {
 		appID := httpx.UUIDString(d.ApplicationID)
 		ds := d.DeadlineDate.Format(domain.DateLayout)
 		events = append(events, Event{
-			ID:            "deadline:" + appID + ":" + ds,
-			Kind:          KindDeadline,
-			Date:          ds,
-			ApplicationID: appID,
-			CompanyName:   d.CompanyName,
-			Position:      d.Position,
-			Status:        d.Status,
+			ID:             "deadline:" + appID + ":" + ds,
+			Kind:           KindDeadline,
+			Date:           ds,
+			ApplicationID:  appID,
+			CompanyName:    d.CompanyName,
+			CompanyDomain:  d.CompanyDomain,
+			CompanyLogoURL: companies.LogoURL(d.CompanyID, d.CompanyLogoUpdatedAt),
+			Position:       d.Position,
+			Status:         d.Status,
 		})
 	}
 	for _, f := range followUps {
 		appID := httpx.UUIDString(f.ApplicationID)
 		fs := f.FollowUpDate.Format(domain.DateLayout)
 		events = append(events, Event{
-			ID:            "follow_up:" + appID + ":" + fs,
-			Kind:          KindFollowUp,
-			Date:          fs,
-			ApplicationID: appID,
-			CompanyName:   f.CompanyName,
-			Position:      f.Position,
-			Status:        f.Status,
+			ID:             "follow_up:" + appID + ":" + fs,
+			Kind:           KindFollowUp,
+			Date:           fs,
+			ApplicationID:  appID,
+			CompanyName:    f.CompanyName,
+			CompanyDomain:  f.CompanyDomain,
+			CompanyLogoURL: companies.LogoURL(f.CompanyID, f.CompanyLogoUpdatedAt),
+			Position:       f.Position,
+			Status:         f.Status,
 		})
 	}
 	for _, iv := range ivs {
@@ -155,6 +162,8 @@ func (h *Handler) get(c *echo.Context) error {
 			StartsAt:       &ts,
 			ApplicationID:  appID,
 			CompanyName:    iv.CompanyName,
+			CompanyDomain:  iv.CompanyDomain,
+			CompanyLogoURL: companies.LogoURL(iv.CompanyID, iv.CompanyLogoUpdatedAt),
 			Position:       iv.Position,
 			Status:         iv.Status,
 			Round:          &round,

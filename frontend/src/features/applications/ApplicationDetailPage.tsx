@@ -9,6 +9,7 @@ import {
   Compass,
   ExternalLink,
   Globe,
+  ImagePlus,
   MapPin,
   Pencil,
   Trash2,
@@ -18,6 +19,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { ChecklistSection } from "@/features/checklist/ChecklistSection";
+import { CompanyLogo } from "@/features/companies/CompanyLogo";
+import { CompanyLogoDialog } from "@/features/companies/CompanyLogoDialog";
 import { type Interview, useDeleteInterview } from "@/features/interviews/api";
 import { InterviewDialog } from "@/features/interviews/InterviewDialog";
 import { ApiError } from "@/shared/api/client";
@@ -57,6 +60,7 @@ export function ApplicationDetailPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [logoOpen, setLogoOpen] = useState(false);
   const [interviewOpen, setInterviewOpen] = useState(false);
   const [editingInterview, setEditingInterview] = useState<Interview | null>(null);
 
@@ -146,17 +150,39 @@ export function ApplicationDetailPage() {
 
       <section className="jj-glass-elevated rounded-frame border border-border p-5 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 space-y-1.5">
-            <h1 className="text-2xl font-bold tracking-tight text-text sm:text-3xl">{app.companyName}</h1>
-            <p className="text-base font-medium text-text-muted">
-              {app.position} · {t(`jobType.${app.jobType}`)}
-            </p>
-            <div className="flex flex-wrap items-center gap-2.5 pt-2">
-              <StatusBadge status={app.status} />
-              {app.isSilent ? <SilentBadge /> : null}
-              <span className="text-xs text-text-muted">
-                {t("applications.updatedByYou", { date: formatTimestamp(app.statusUpdatedAt, locale) })}
+          <div className="flex min-w-0 items-start gap-4">
+            <button
+              type="button"
+              onClick={() => setLogoOpen(true)}
+              aria-label={t("companyLogo.editTrigger", { company: app.companyName })}
+              title={t("companyLogo.editTrigger", { company: app.companyName })}
+              className="group relative shrink-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <CompanyLogo
+                name={app.companyName}
+                domain={app.companyDomain}
+                logoUrl={app.companyLogoUrl}
+                size="lg"
+              />
+              <span
+                aria-hidden
+                className="absolute -bottom-1 -right-1 flex size-6 items-center justify-center rounded-full border border-border bg-surface text-text-muted shadow-sm transition-colors group-hover:border-primary/40 group-hover:text-primary"
+              >
+                <ImagePlus className="size-3.5" />
               </span>
+            </button>
+            <div className="min-w-0 space-y-1.5">
+              <h1 className="text-2xl font-bold tracking-tight text-text sm:text-3xl">{app.companyName}</h1>
+              <p className="text-base font-medium text-text-muted">
+                {app.position} · {t(`jobType.${app.jobType}`)}
+              </p>
+              <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                <StatusBadge status={app.status} />
+                {app.isSilent ? <SilentBadge /> : null}
+                <span className="text-xs text-text-muted">
+                  {t("applications.updatedByYou", { date: formatTimestamp(app.statusUpdatedAt, locale) })}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -392,6 +418,19 @@ export function ApplicationDetailPage() {
       <EditApplicationDialog application={app} open={editOpen} onOpenChange={setEditOpen} />
       <EditApplicationDialog application={app} open={notesOpen} notesOnly onOpenChange={setNotesOpen} />
       <DeleteApplicationDialog application={app} open={deleteOpen} onOpenChange={setDeleteOpen} redirectAfter />
+      {logoOpen ? (
+        <CompanyLogoDialog
+          key={`${app.companyId}:${app.companyDomain ?? ""}:${app.companyLogoUrl ?? ""}`}
+          company={{
+            companyId: app.companyId,
+            companyName: app.companyName,
+            companyDomain: app.companyDomain,
+            companyLogoUrl: app.companyLogoUrl,
+          }}
+          open={logoOpen}
+          onOpenChange={setLogoOpen}
+        />
+      ) : null}
       <InterviewDialog
         applicationId={app.id}
         interview={editingInterview}

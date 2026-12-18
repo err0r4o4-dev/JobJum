@@ -9,6 +9,7 @@ import (
 
 	"jobjum/backend/internal/applications"
 	"jobjum/backend/internal/auth"
+	"jobjum/backend/internal/companies"
 	"jobjum/backend/internal/dbgen"
 	"jobjum/backend/internal/domain"
 	"jobjum/backend/internal/platform/httpx"
@@ -19,11 +20,13 @@ const DeadlineLookaheadDays = 7
 
 // FollowUpItem คือใบสมัครที่ถึงวันติดตามผลวันนี้
 type FollowUpItem struct {
-	ApplicationID string `json:"applicationId"`
-	CompanyName   string `json:"companyName"`
-	Position      string `json:"position"`
-	Status        string `json:"status"`
-	FollowUpDate  string `json:"followUpDate"`
+	ApplicationID  string  `json:"applicationId"`
+	CompanyName    string  `json:"companyName"`
+	CompanyDomain  *string `json:"companyDomain"`
+	CompanyLogoURL *string `json:"companyLogoUrl"`
+	Position       string  `json:"position"`
+	Status         string  `json:"status"`
+	FollowUpDate   string  `json:"followUpDate"`
 }
 
 // InterviewItem คือนัดสัมภาษณ์วันนี้หรือพรุ่งนี้
@@ -31,6 +34,8 @@ type InterviewItem struct {
 	ID             string    `json:"id"`
 	ApplicationID  string    `json:"applicationId"`
 	CompanyName    string    `json:"companyName"`
+	CompanyDomain  *string   `json:"companyDomain"`
+	CompanyLogoURL *string   `json:"companyLogoUrl"`
 	Position       string    `json:"position"`
 	Round          string    `json:"round"`
 	StartsAt       time.Time `json:"startsAt"`
@@ -40,29 +45,35 @@ type InterviewItem struct {
 
 // ChecklistTaskItem คือรายการ Checklist ที่ยังไม่เสร็จของใบสมัครที่ยังไม่จบ
 type ChecklistTaskItem struct {
-	ID            string `json:"id"`
-	ApplicationID string `json:"applicationId"`
-	CompanyName   string `json:"companyName"`
-	Position      string `json:"position"`
-	Label         string `json:"label"`
-	IsDone        bool   `json:"isDone"`
+	ID             string  `json:"id"`
+	ApplicationID  string  `json:"applicationId"`
+	CompanyName    string  `json:"companyName"`
+	CompanyDomain  *string `json:"companyDomain"`
+	CompanyLogoURL *string `json:"companyLogoUrl"`
+	Position       string  `json:"position"`
+	Label          string  `json:"label"`
+	IsDone         bool    `json:"isDone"`
 }
 
 // DeadlineItem คือใบสมัครสถานะ interested ที่ใกล้ปิดรับภายใน 7 วัน
 type DeadlineItem struct {
-	ApplicationID string `json:"applicationId"`
-	CompanyName   string `json:"companyName"`
-	Position      string `json:"position"`
-	DeadlineDate  string `json:"deadlineDate"`
+	ApplicationID  string  `json:"applicationId"`
+	CompanyName    string  `json:"companyName"`
+	CompanyDomain  *string `json:"companyDomain"`
+	CompanyLogoURL *string `json:"companyLogoUrl"`
+	Position       string  `json:"position"`
+	DeadlineDate   string  `json:"deadlineDate"`
 }
 
 // SilentItem คือใบสมัครสถานะ waiting ที่เลยวันติดตามผลแล้ว ("ยังเงียบ")
 type SilentItem struct {
-	ApplicationID string  `json:"applicationId"`
-	CompanyName   string  `json:"companyName"`
-	Position      string  `json:"position"`
-	AppliedDate   *string `json:"appliedDate"`
-	FollowUpDate  string  `json:"followUpDate"`
+	ApplicationID  string  `json:"applicationId"`
+	CompanyName    string  `json:"companyName"`
+	CompanyDomain  *string `json:"companyDomain"`
+	CompanyLogoURL *string `json:"companyLogoUrl"`
+	Position       string  `json:"position"`
+	AppliedDate    *string `json:"appliedDate"`
+	FollowUpDate   string  `json:"followUpDate"`
 }
 
 // Response ของ GET /api/today
@@ -128,11 +139,13 @@ func (h *Handler) get(c *echo.Context) error {
 	followUps := make([]FollowUpItem, 0, len(followRows))
 	for _, r := range followRows {
 		followUps = append(followUps, FollowUpItem{
-			ApplicationID: httpx.UUIDString(r.ID),
-			CompanyName:   r.CompanyName,
-			Position:      r.Position,
-			Status:        r.Status,
-			FollowUpDate:  r.FollowUpDate.Format(domain.DateLayout),
+			ApplicationID:  httpx.UUIDString(r.ID),
+			CompanyName:    r.CompanyName,
+			CompanyDomain:  r.CompanyDomain,
+			CompanyLogoURL: companies.LogoURL(r.CompanyID, r.CompanyLogoUpdatedAt),
+			Position:       r.Position,
+			Status:         r.Status,
+			FollowUpDate:   r.FollowUpDate.Format(domain.DateLayout),
 		})
 	}
 
@@ -151,6 +164,8 @@ func (h *Handler) get(c *echo.Context) error {
 			ID:             httpx.UUIDString(r.ID),
 			ApplicationID:  httpx.UUIDString(r.ApplicationID),
 			CompanyName:    r.CompanyName,
+			CompanyDomain:  r.CompanyDomain,
+			CompanyLogoURL: companies.LogoURL(r.CompanyID, r.CompanyLogoUpdatedAt),
 			Position:       r.Position,
 			Round:          r.Round,
 			StartsAt:       r.StartsAt.UTC(),
@@ -166,12 +181,14 @@ func (h *Handler) get(c *echo.Context) error {
 	clItems := make([]ChecklistTaskItem, 0, len(clRows))
 	for _, r := range clRows {
 		clItems = append(clItems, ChecklistTaskItem{
-			ID:            httpx.UUIDString(r.ID),
-			ApplicationID: httpx.UUIDString(r.ApplicationID),
-			CompanyName:   r.CompanyName,
-			Position:      r.AppPosition,
-			Label:         r.Label,
-			IsDone:        r.IsDone,
+			ID:             httpx.UUIDString(r.ID),
+			ApplicationID:  httpx.UUIDString(r.ApplicationID),
+			CompanyName:    r.CompanyName,
+			CompanyDomain:  r.CompanyDomain,
+			CompanyLogoURL: companies.LogoURL(r.CompanyID, r.CompanyLogoUpdatedAt),
+			Position:       r.AppPosition,
+			Label:          r.Label,
+			IsDone:         r.IsDone,
 		})
 	}
 
@@ -186,10 +203,12 @@ func (h *Handler) get(c *echo.Context) error {
 	deadlines := make([]DeadlineItem, 0, len(dlRows))
 	for _, r := range dlRows {
 		deadlines = append(deadlines, DeadlineItem{
-			ApplicationID: httpx.UUIDString(r.ID),
-			CompanyName:   r.CompanyName,
-			Position:      r.Position,
-			DeadlineDate:  r.DeadlineDate.Format(domain.DateLayout),
+			ApplicationID:  httpx.UUIDString(r.ID),
+			CompanyName:    r.CompanyName,
+			CompanyDomain:  r.CompanyDomain,
+			CompanyLogoURL: companies.LogoURL(r.CompanyID, r.CompanyLogoUpdatedAt),
+			Position:       r.Position,
+			DeadlineDate:   r.DeadlineDate.Format(domain.DateLayout),
 		})
 	}
 
@@ -200,11 +219,13 @@ func (h *Handler) get(c *echo.Context) error {
 	silent := make([]SilentItem, 0, len(silentRows))
 	for _, r := range silentRows {
 		silent = append(silent, SilentItem{
-			ApplicationID: httpx.UUIDString(r.ID),
-			CompanyName:   r.CompanyName,
-			Position:      r.Position,
-			AppliedDate:   domain.FormatDate(r.AppliedDate),
-			FollowUpDate:  r.FollowUpDate.Format(domain.DateLayout),
+			ApplicationID:  httpx.UUIDString(r.ID),
+			CompanyName:    r.CompanyName,
+			CompanyDomain:  r.CompanyDomain,
+			CompanyLogoURL: companies.LogoURL(r.CompanyID, r.CompanyLogoUpdatedAt),
+			Position:       r.Position,
+			AppliedDate:    domain.FormatDate(r.AppliedDate),
+			FollowUpDate:   r.FollowUpDate.Format(domain.DateLayout),
 		})
 	}
 
@@ -220,7 +241,7 @@ func (h *Handler) get(c *echo.Context) error {
 			SalaryMin: r.SalaryMin, SalaryMax: r.SalaryMax, Status: r.Status,
 			DeadlineDate: r.DeadlineDate, AppliedDate: r.AppliedDate, FollowUpDate: r.FollowUpDate,
 			Notes: r.Notes, StatusUpdatedAt: r.StatusUpdatedAt, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
-			CompanyName: r.CompanyName,
+			CompanyName: r.CompanyName, CompanyDomain: r.CompanyDomain, CompanyLogoUpdatedAt: r.CompanyLogoUpdatedAt,
 		}, today))
 	}
 

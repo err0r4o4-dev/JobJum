@@ -1,9 +1,11 @@
-import { Building2, ChevronDown, ChevronRight, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Building2, ChevronDown, ChevronRight, ImagePlus, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useAddJob } from "@/app/AddJobContext";
+import { CompanyLogo } from "@/features/companies/CompanyLogo";
+import { CompanyLogoDialog, type CompanyLogoTarget } from "@/features/companies/CompanyLogoDialog";
 import type { Locale } from "@/shared/i18n/locale";
 import { cn } from "@/shared/lib/cn";
 import { formatDate } from "@/shared/lib/dates";
@@ -33,6 +35,7 @@ export function ApplicationsPage() {
 
   const [editing, setEditing] = useState<Application | null>(null);
   const [deleting, setDeleting] = useState<Application | null>(null);
+  const [editingLogo, setEditingLogo] = useState<CompanyLogoTarget | null>(null);
   const [collapsedCompanies, setCollapsedCompanies] = useState<Record<string, boolean>>({});
 
   const list = useApplications({
@@ -204,26 +207,52 @@ export function ApplicationsPage() {
                 key={group.companyId}
                 className="jj-glass-card overflow-hidden rounded-card border border-border"
               >
-                <button
-                  type="button"
-                  aria-expanded={isExpanded}
-                  onClick={() => toggleCompanyCollapse(group.companyId)}
-                  className="flex w-full items-center justify-between gap-3 bg-surface-raised/55 px-4 py-3 text-left transition-colors hover:bg-surface-raised/85 sm:px-5"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
+                <div className="flex items-center justify-between gap-2 bg-surface-raised/55 pr-3 transition-colors hover:bg-surface-raised/85 sm:pr-4">
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    onClick={() => toggleCompanyCollapse(group.companyId)}
+                    className="flex min-w-0 flex-1 items-center gap-2.5 px-4 py-3 text-left sm:px-5"
+                  >
                     {isExpanded ? (
                       <ChevronDown className="size-4 shrink-0 text-text-muted" aria-hidden />
                     ) : (
                       <ChevronRight className="size-4 shrink-0 text-text-muted" aria-hidden />
                     )}
+                    <CompanyLogo
+                      name={group.companyName}
+                      domain={group.companyDomain}
+                      logoUrl={group.companyLogoUrl}
+                      size="sm"
+                    />
                     <span className="truncate text-sm font-bold text-text sm:text-base">
                       {group.companyName}
                     </span>
-                  </span>
-                  <span className="tabular shrink-0 rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-semibold text-text-muted">
-                    {t("applications.companyPositionCount", { count: group.items.length })}
-                  </span>
-                </button>
+                  </button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-8 text-text-muted hover:text-primary"
+                      aria-label={t("companyLogo.editTrigger", { company: group.companyName })}
+                      title={t("companyLogo.editTrigger", { company: group.companyName })}
+                      onClick={() =>
+                        setEditingLogo({
+                          companyId: group.companyId,
+                          companyName: group.companyName,
+                          companyDomain: group.companyDomain,
+                          companyLogoUrl: group.companyLogoUrl,
+                        })
+                      }
+                    >
+                      <ImagePlus className="size-4" aria-hidden />
+                    </Button>
+                    <span className="tabular shrink-0 rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-semibold text-text-muted">
+                      {t("applications.companyPositionCount", { count: group.items.length })}
+                    </span>
+                  </div>
+                </div>
                 {isExpanded ? (
                   <ul className="divide-y divide-border/70 border-t border-border/70">
                     {group.items.map((item) => (
@@ -290,8 +319,17 @@ export function ApplicationsPage() {
                     className="cursor-pointer transition-colors hover:bg-surface-raised/55"
                   >
                     <td className="px-5 py-4 font-semibold text-text">
-                      <Link to={`/app/applications/${item.id}`} className="hover:text-primary hover:underline">
-                        {item.companyName}
+                      <Link
+                        to={`/app/applications/${item.id}`}
+                        className="inline-flex min-w-0 items-center gap-2.5 hover:text-primary hover:underline"
+                      >
+                        <CompanyLogo
+                          name={item.companyName}
+                          domain={item.companyDomain}
+                          logoUrl={item.companyLogoUrl}
+                          size="sm"
+                        />
+                        <span className="truncate">{item.companyName}</span>
                       </Link>
                     </td>
                     <td className="px-4 py-4">
@@ -330,9 +368,17 @@ export function ApplicationsPage() {
                 className="jj-glass-card cursor-pointer rounded-card border border-border p-4 transition-colors hover:bg-surface-raised/55"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <Link to={`/app/applications/${item.id}`} className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-text">{item.companyName}</p>
-                    <p className="truncate text-sm text-text-muted">{item.position}</p>
+                  <Link to={`/app/applications/${item.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                    <CompanyLogo
+                      name={item.companyName}
+                      domain={item.companyDomain}
+                      logoUrl={item.companyLogoUrl}
+                      size="sm"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold text-text">{item.companyName}</p>
+                      <p className="truncate text-sm text-text-muted">{item.position}</p>
+                    </div>
                   </Link>
                   <div onClick={(e) => e.stopPropagation()}>
                     <RowActions item={item} onEdit={() => setEditing(item)} onDelete={() => setDeleting(item)} />
@@ -358,6 +404,14 @@ export function ApplicationsPage() {
       ) : null}
       {deleting ? (
         <DeleteApplicationDialog application={deleting} open onOpenChange={(o) => !o && setDeleting(null)} />
+      ) : null}
+      {editingLogo ? (
+        <CompanyLogoDialog
+          key={`${editingLogo.companyId}:${editingLogo.companyDomain ?? ""}:${editingLogo.companyLogoUrl ?? ""}`}
+          company={editingLogo}
+          open
+          onOpenChange={(o) => !o && setEditingLogo(null)}
+        />
       ) : null}
     </div>
   );

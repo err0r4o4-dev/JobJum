@@ -416,6 +416,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** แก้ไขหรือล้างโดเมนของบริษัท */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PatchCompany"];
+                };
+            };
+            responses: {
+                /** @description ข้อมูลบริษัทหลังแก้ไข */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Company"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        trace?: never;
+    };
+    "/companies/{id}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ดึงไฟล์โลโก้ที่ผู้ใช้อัปโหลดไว้ของบริษัท */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ไฟล์รูปโลโก้ (PNG, JPEG หรือ WebP) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                        "image/jpeg": string;
+                        "image/webp": string;
+                    };
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        /** อัปโหลดหรือแทนที่โลโก้ของบริษัท (PNG/JPEG/WebP ไม่เกิน 128 KB) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UploadCompanyLogo"];
+                };
+            };
+            responses: {
+                /** @description บันทึกโลโก้แล้ว */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Company"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                413: components["responses"]["Error"];
+                415: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        /** ลบโลโก้ที่อัปโหลดเองของบริษัท */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ลบโลโก้แล้ว */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Company"];
+                    };
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{id}/aliases": {
         parameters: {
             query?: never;
@@ -1248,6 +1387,21 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        Company: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            domain: string | null;
+            logoUrl: string | null;
+        };
+        PatchCompany: {
+            domain?: string | null;
+        };
+        UploadCompanyLogo: {
+            /** @enum {string} */
+            mimeType: "image/png" | "image/jpeg" | "image/webp";
+            dataBase64: string;
+        };
         CompanyAlias: {
             /** Format: uuid */
             id: string;
@@ -1261,6 +1415,8 @@ export interface components {
             /** Format: uuid */
             companyId: string;
             companyName: string;
+            companyDomain: string | null;
+            companyLogoUrl: string | null;
             position: string;
             jobType: components["schemas"]["JobType"];
             url: string | null;
@@ -1338,6 +1494,8 @@ export interface components {
             /** Format: uuid */
             applicationId: string;
             companyName: string;
+            companyDomain: string | null;
+            companyLogoUrl: string | null;
             position: string;
             status: components["schemas"]["ApplicationStatus"];
             /** Format: date */
@@ -1349,6 +1507,8 @@ export interface components {
             /** Format: uuid */
             applicationId: string;
             companyName: string;
+            companyDomain: string | null;
+            companyLogoUrl: string | null;
             position: string;
             round: string;
             /** Format: date-time */
@@ -1362,6 +1522,8 @@ export interface components {
             /** Format: uuid */
             applicationId: string;
             companyName: string;
+            companyDomain: string | null;
+            companyLogoUrl: string | null;
             position: string;
             label: string;
             isDone: boolean;
@@ -1370,6 +1532,8 @@ export interface components {
             /** Format: uuid */
             applicationId: string;
             companyName: string;
+            companyDomain: string | null;
+            companyLogoUrl: string | null;
             position: string;
             /** Format: date */
             deadlineDate: string;
@@ -1378,6 +1542,8 @@ export interface components {
             /** Format: uuid */
             applicationId: string;
             companyName: string;
+            companyDomain: string | null;
+            companyLogoUrl: string | null;
             position: string;
             /** Format: date */
             appliedDate: string | null;
@@ -1411,6 +1577,8 @@ export interface components {
             /** Format: uuid */
             applicationId: string;
             companyName: string;
+            companyDomain: string | null;
+            companyLogoUrl: string | null;
             position: string;
             status: components["schemas"]["ApplicationStatus"];
             round: string | null;

@@ -13,9 +13,10 @@ import (
 )
 
 const listCalendarDeadlines = `-- name: ListCalendarDeadlines :many
-SELECT a.id AS application_id, c.name AS company_name, a.position, a.status, a.deadline_date
+SELECT a.id AS application_id, a.company_id, c.name AS company_name, c.domain AS company_domain, cl.updated_at AS company_logo_updated_at, a.position, a.status, a.deadline_date
 FROM applications a
 JOIN companies c ON c.id = a.company_id
+LEFT JOIN company_logos cl ON cl.company_id = c.id
 WHERE a.user_id = $1
   AND a.deadline_date IS NOT NULL
   AND a.deadline_date >= $2::date
@@ -30,11 +31,14 @@ type ListCalendarDeadlinesParams struct {
 }
 
 type ListCalendarDeadlinesRow struct {
-	ApplicationID pgtype.UUID
-	CompanyName   string
-	Position      string
-	Status        string
-	DeadlineDate  *time.Time
+	ApplicationID        pgtype.UUID
+	CompanyID            pgtype.UUID
+	CompanyName          string
+	CompanyDomain        *string
+	CompanyLogoUpdatedAt *time.Time
+	Position             string
+	Status               string
+	DeadlineDate         *time.Time
 }
 
 func (q *Queries) ListCalendarDeadlines(ctx context.Context, arg ListCalendarDeadlinesParams) ([]ListCalendarDeadlinesRow, error) {
@@ -48,7 +52,10 @@ func (q *Queries) ListCalendarDeadlines(ctx context.Context, arg ListCalendarDea
 		var i ListCalendarDeadlinesRow
 		if err := rows.Scan(
 			&i.ApplicationID,
+			&i.CompanyID,
 			&i.CompanyName,
+			&i.CompanyDomain,
+			&i.CompanyLogoUpdatedAt,
 			&i.Position,
 			&i.Status,
 			&i.DeadlineDate,
@@ -64,9 +71,10 @@ func (q *Queries) ListCalendarDeadlines(ctx context.Context, arg ListCalendarDea
 }
 
 const listCalendarFollowUps = `-- name: ListCalendarFollowUps :many
-SELECT a.id AS application_id, c.name AS company_name, a.position, a.status, a.follow_up_date
+SELECT a.id AS application_id, a.company_id, c.name AS company_name, c.domain AS company_domain, cl.updated_at AS company_logo_updated_at, a.position, a.status, a.follow_up_date
 FROM applications a
 JOIN companies c ON c.id = a.company_id
+LEFT JOIN company_logos cl ON cl.company_id = c.id
 WHERE a.user_id = $1
   AND a.follow_up_date IS NOT NULL
   AND a.follow_up_date >= $2::date
@@ -81,11 +89,14 @@ type ListCalendarFollowUpsParams struct {
 }
 
 type ListCalendarFollowUpsRow struct {
-	ApplicationID pgtype.UUID
-	CompanyName   string
-	Position      string
-	Status        string
-	FollowUpDate  *time.Time
+	ApplicationID        pgtype.UUID
+	CompanyID            pgtype.UUID
+	CompanyName          string
+	CompanyDomain        *string
+	CompanyLogoUpdatedAt *time.Time
+	Position             string
+	Status               string
+	FollowUpDate         *time.Time
 }
 
 func (q *Queries) ListCalendarFollowUps(ctx context.Context, arg ListCalendarFollowUpsParams) ([]ListCalendarFollowUpsRow, error) {
@@ -99,7 +110,10 @@ func (q *Queries) ListCalendarFollowUps(ctx context.Context, arg ListCalendarFol
 		var i ListCalendarFollowUpsRow
 		if err := rows.Scan(
 			&i.ApplicationID,
+			&i.CompanyID,
 			&i.CompanyName,
+			&i.CompanyDomain,
+			&i.CompanyLogoUpdatedAt,
 			&i.Position,
 			&i.Status,
 			&i.FollowUpDate,
@@ -115,9 +129,10 @@ func (q *Queries) ListCalendarFollowUps(ctx context.Context, arg ListCalendarFol
 }
 
 const listFollowUpsDueToday = `-- name: ListFollowUpsDueToday :many
-SELECT a.id, a.company_id, c.name AS company_name, a.position, a.job_type, a.status, a.follow_up_date
+SELECT a.id, a.company_id, c.name AS company_name, c.domain AS company_domain, cl.updated_at AS company_logo_updated_at, a.position, a.job_type, a.status, a.follow_up_date
 FROM applications a
 JOIN companies c ON c.id = a.company_id
+LEFT JOIN company_logos cl ON cl.company_id = c.id
 WHERE a.user_id = $1
   AND a.status = 'waiting'
   AND a.follow_up_date = $2::date
@@ -130,13 +145,15 @@ type ListFollowUpsDueTodayParams struct {
 }
 
 type ListFollowUpsDueTodayRow struct {
-	ID           pgtype.UUID
-	CompanyID    pgtype.UUID
-	CompanyName  string
-	Position     string
-	JobType      string
-	Status       string
-	FollowUpDate *time.Time
+	ID                   pgtype.UUID
+	CompanyID            pgtype.UUID
+	CompanyName          string
+	CompanyDomain        *string
+	CompanyLogoUpdatedAt *time.Time
+	Position             string
+	JobType              string
+	Status               string
+	FollowUpDate         *time.Time
 }
 
 func (q *Queries) ListFollowUpsDueToday(ctx context.Context, arg ListFollowUpsDueTodayParams) ([]ListFollowUpsDueTodayRow, error) {
@@ -152,6 +169,8 @@ func (q *Queries) ListFollowUpsDueToday(ctx context.Context, arg ListFollowUpsDu
 			&i.ID,
 			&i.CompanyID,
 			&i.CompanyName,
+			&i.CompanyDomain,
+			&i.CompanyLogoUpdatedAt,
 			&i.Position,
 			&i.JobType,
 			&i.Status,
@@ -171,15 +190,19 @@ const listInterviewsInRange = `-- name: ListInterviewsInRange :many
 SELECT
   i.id,
   i.application_id,
+  a.company_id,
   i.round,
   i.starts_at,
   i.location_or_link,
   c.name AS company_name,
+  c.domain AS company_domain,
+  cl.updated_at AS company_logo_updated_at,
   a.position,
   a.status
 FROM interviews i
 JOIN applications a ON a.id = i.application_id
 JOIN companies c ON c.id = a.company_id
+LEFT JOIN company_logos cl ON cl.company_id = c.id
 WHERE a.user_id = $1
   AND (i.starts_at AT TIME ZONE 'Asia/Bangkok')::date >= $2::date
   AND (i.starts_at AT TIME ZONE 'Asia/Bangkok')::date <= $3::date
@@ -193,14 +216,17 @@ type ListInterviewsInRangeParams struct {
 }
 
 type ListInterviewsInRangeRow struct {
-	ID             pgtype.UUID
-	ApplicationID  pgtype.UUID
-	Round          string
-	StartsAt       time.Time
-	LocationOrLink string
-	CompanyName    string
-	Position       string
-	Status         string
+	ID                   pgtype.UUID
+	ApplicationID        pgtype.UUID
+	CompanyID            pgtype.UUID
+	Round                string
+	StartsAt             time.Time
+	LocationOrLink       string
+	CompanyName          string
+	CompanyDomain        *string
+	CompanyLogoUpdatedAt *time.Time
+	Position             string
+	Status               string
 }
 
 func (q *Queries) ListInterviewsInRange(ctx context.Context, arg ListInterviewsInRangeParams) ([]ListInterviewsInRangeRow, error) {
@@ -215,10 +241,13 @@ func (q *Queries) ListInterviewsInRange(ctx context.Context, arg ListInterviewsI
 		if err := rows.Scan(
 			&i.ID,
 			&i.ApplicationID,
+			&i.CompanyID,
 			&i.Round,
 			&i.StartsAt,
 			&i.LocationOrLink,
 			&i.CompanyName,
+			&i.CompanyDomain,
+			&i.CompanyLogoUpdatedAt,
 			&i.Position,
 			&i.Status,
 		); err != nil {
@@ -236,15 +265,19 @@ const listPendingChecklistForActiveApps = `-- name: ListPendingChecklistForActiv
 SELECT
   ci.id,
   ci.application_id,
+  a.company_id,
   ci.label,
   ci.is_done,
   ci.position,
   c.name AS company_name,
+  c.domain AS company_domain,
+  cl.updated_at AS company_logo_updated_at,
   a.position AS app_position,
   a.status
 FROM checklist_items ci
 JOIN applications a ON a.id = ci.application_id
 JOIN companies c ON c.id = a.company_id
+LEFT JOIN company_logos cl ON cl.company_id = c.id
 WHERE a.user_id = $1
   AND ci.is_done = false
   AND a.status NOT IN ('accepted', 'rejected', 'declined', 'withdrawn')
@@ -253,14 +286,17 @@ LIMIT 20
 `
 
 type ListPendingChecklistForActiveAppsRow struct {
-	ID            pgtype.UUID
-	ApplicationID pgtype.UUID
-	Label         string
-	IsDone        bool
-	Position      int32
-	CompanyName   string
-	AppPosition   string
-	Status        string
+	ID                   pgtype.UUID
+	ApplicationID        pgtype.UUID
+	CompanyID            pgtype.UUID
+	Label                string
+	IsDone               bool
+	Position             int32
+	CompanyName          string
+	CompanyDomain        *string
+	CompanyLogoUpdatedAt *time.Time
+	AppPosition          string
+	Status               string
 }
 
 func (q *Queries) ListPendingChecklistForActiveApps(ctx context.Context, userID pgtype.UUID) ([]ListPendingChecklistForActiveAppsRow, error) {
@@ -275,10 +311,13 @@ func (q *Queries) ListPendingChecklistForActiveApps(ctx context.Context, userID 
 		if err := rows.Scan(
 			&i.ID,
 			&i.ApplicationID,
+			&i.CompanyID,
 			&i.Label,
 			&i.IsDone,
 			&i.Position,
 			&i.CompanyName,
+			&i.CompanyDomain,
+			&i.CompanyLogoUpdatedAt,
 			&i.AppPosition,
 			&i.Status,
 		); err != nil {
@@ -294,38 +333,41 @@ func (q *Queries) ListPendingChecklistForActiveApps(ctx context.Context, userID 
 
 const listRecentApplications = `-- name: ListRecentApplications :many
 SELECT
-  a.id, a.user_id, a.company_id, c.name AS company_name, a.position, a.job_type,
+  a.id, a.user_id, a.company_id, c.name AS company_name, c.domain AS company_domain, cl.updated_at AS company_logo_updated_at, a.position, a.job_type,
   a.url, a.normalized_url, a.channel, a.location, a.salary_min, a.salary_max,
   a.status, a.deadline_date, a.applied_date, a.follow_up_date, a.notes,
   a.status_updated_at, a.created_at, a.updated_at
 FROM applications a
 JOIN companies c ON c.id = a.company_id
+LEFT JOIN company_logos cl ON cl.company_id = c.id
 WHERE a.user_id = $1
 ORDER BY a.updated_at DESC
 LIMIT 5
 `
 
 type ListRecentApplicationsRow struct {
-	ID              pgtype.UUID
-	UserID          pgtype.UUID
-	CompanyID       pgtype.UUID
-	CompanyName     string
-	Position        string
-	JobType         string
-	Url             *string
-	NormalizedUrl   *string
-	Channel         *string
-	Location        *string
-	SalaryMin       *int32
-	SalaryMax       *int32
-	Status          string
-	DeadlineDate    *time.Time
-	AppliedDate     *time.Time
-	FollowUpDate    *time.Time
-	Notes           string
-	StatusUpdatedAt time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ID                   pgtype.UUID
+	UserID               pgtype.UUID
+	CompanyID            pgtype.UUID
+	CompanyName          string
+	CompanyDomain        *string
+	CompanyLogoUpdatedAt *time.Time
+	Position             string
+	JobType              string
+	Url                  *string
+	NormalizedUrl        *string
+	Channel              *string
+	Location             *string
+	SalaryMin            *int32
+	SalaryMax            *int32
+	Status               string
+	DeadlineDate         *time.Time
+	AppliedDate          *time.Time
+	FollowUpDate         *time.Time
+	Notes                string
+	StatusUpdatedAt      time.Time
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
 }
 
 func (q *Queries) ListRecentApplications(ctx context.Context, userID pgtype.UUID) ([]ListRecentApplicationsRow, error) {
@@ -342,6 +384,8 @@ func (q *Queries) ListRecentApplications(ctx context.Context, userID pgtype.UUID
 			&i.UserID,
 			&i.CompanyID,
 			&i.CompanyName,
+			&i.CompanyDomain,
+			&i.CompanyLogoUpdatedAt,
 			&i.Position,
 			&i.JobType,
 			&i.Url,
@@ -370,9 +414,10 @@ func (q *Queries) ListRecentApplications(ctx context.Context, userID pgtype.UUID
 }
 
 const listSilentApplications = `-- name: ListSilentApplications :many
-SELECT a.id, a.company_id, c.name AS company_name, a.position, a.job_type, a.status, a.applied_date, a.follow_up_date
+SELECT a.id, a.company_id, c.name AS company_name, c.domain AS company_domain, cl.updated_at AS company_logo_updated_at, a.position, a.job_type, a.status, a.applied_date, a.follow_up_date
 FROM applications a
 JOIN companies c ON c.id = a.company_id
+LEFT JOIN company_logos cl ON cl.company_id = c.id
 WHERE a.user_id = $1
   AND a.status = 'waiting'
   AND a.follow_up_date IS NOT NULL
@@ -386,14 +431,16 @@ type ListSilentApplicationsParams struct {
 }
 
 type ListSilentApplicationsRow struct {
-	ID           pgtype.UUID
-	CompanyID    pgtype.UUID
-	CompanyName  string
-	Position     string
-	JobType      string
-	Status       string
-	AppliedDate  *time.Time
-	FollowUpDate *time.Time
+	ID                   pgtype.UUID
+	CompanyID            pgtype.UUID
+	CompanyName          string
+	CompanyDomain        *string
+	CompanyLogoUpdatedAt *time.Time
+	Position             string
+	JobType              string
+	Status               string
+	AppliedDate          *time.Time
+	FollowUpDate         *time.Time
 }
 
 func (q *Queries) ListSilentApplications(ctx context.Context, arg ListSilentApplicationsParams) ([]ListSilentApplicationsRow, error) {
@@ -409,6 +456,8 @@ func (q *Queries) ListSilentApplications(ctx context.Context, arg ListSilentAppl
 			&i.ID,
 			&i.CompanyID,
 			&i.CompanyName,
+			&i.CompanyDomain,
+			&i.CompanyLogoUpdatedAt,
 			&i.Position,
 			&i.JobType,
 			&i.Status,
@@ -426,9 +475,10 @@ func (q *Queries) ListSilentApplications(ctx context.Context, arg ListSilentAppl
 }
 
 const listUpcomingDeadlines = `-- name: ListUpcomingDeadlines :many
-SELECT a.id, a.company_id, c.name AS company_name, a.position, a.job_type, a.status, a.deadline_date
+SELECT a.id, a.company_id, c.name AS company_name, c.domain AS company_domain, cl.updated_at AS company_logo_updated_at, a.position, a.job_type, a.status, a.deadline_date
 FROM applications a
 JOIN companies c ON c.id = a.company_id
+LEFT JOIN company_logos cl ON cl.company_id = c.id
 WHERE a.user_id = $1
   AND a.status = 'interested'
   AND a.deadline_date IS NOT NULL
@@ -444,13 +494,15 @@ type ListUpcomingDeadlinesParams struct {
 }
 
 type ListUpcomingDeadlinesRow struct {
-	ID           pgtype.UUID
-	CompanyID    pgtype.UUID
-	CompanyName  string
-	Position     string
-	JobType      string
-	Status       string
-	DeadlineDate *time.Time
+	ID                   pgtype.UUID
+	CompanyID            pgtype.UUID
+	CompanyName          string
+	CompanyDomain        *string
+	CompanyLogoUpdatedAt *time.Time
+	Position             string
+	JobType              string
+	Status               string
+	DeadlineDate         *time.Time
 }
 
 func (q *Queries) ListUpcomingDeadlines(ctx context.Context, arg ListUpcomingDeadlinesParams) ([]ListUpcomingDeadlinesRow, error) {
@@ -466,6 +518,8 @@ func (q *Queries) ListUpcomingDeadlines(ctx context.Context, arg ListUpcomingDea
 			&i.ID,
 			&i.CompanyID,
 			&i.CompanyName,
+			&i.CompanyDomain,
+			&i.CompanyLogoUpdatedAt,
 			&i.Position,
 			&i.JobType,
 			&i.Status,

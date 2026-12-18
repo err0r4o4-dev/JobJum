@@ -5,6 +5,8 @@ export type TodayChecklistTask = TodayResponse["pendingChecklist"][number];
 export interface ChecklistGroup {
   applicationId: string;
   companyName: string;
+  companyDomain: string | null;
+  companyLogoUrl: string | null;
   position: string;
   items: TodayChecklistTask[];
 }
@@ -19,6 +21,8 @@ export function groupChecklistByApplication(items: readonly TodayChecklistTask[]
       map.set(item.applicationId, {
         applicationId: item.applicationId,
         companyName: item.companyName,
+        companyDomain: item.companyDomain,
+        companyLogoUrl: item.companyLogoUrl,
         position: item.position,
         items: [item],
       });

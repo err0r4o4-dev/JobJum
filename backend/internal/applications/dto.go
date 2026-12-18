@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"jobjum/backend/internal/checklist"
+	"jobjum/backend/internal/companies"
 	"jobjum/backend/internal/dbgen"
 	"jobjum/backend/internal/domain"
 	"jobjum/backend/internal/interviews"
@@ -15,6 +16,8 @@ type Application struct {
 	ID              string    `json:"id"`
 	CompanyID       string    `json:"companyId"`
 	CompanyName     string    `json:"companyName"`
+	CompanyDomain   *string   `json:"companyDomain"`
+	CompanyLogoURL  *string   `json:"companyLogoUrl"`
 	Position        string    `json:"position"`
 	JobType         string    `json:"jobType"`
 	URL             *string   `json:"url"`
@@ -58,6 +61,7 @@ func IsSilent(status string, followUp *time.Time, today time.Time) bool {
 func FromRow(r dbgen.GetApplicationRow, today time.Time) Application {
 	return Application{
 		ID: httpx.UUIDString(r.ID), CompanyID: httpx.UUIDString(r.CompanyID), CompanyName: r.CompanyName,
+		CompanyDomain: r.CompanyDomain, CompanyLogoURL: companies.LogoURL(r.CompanyID, r.CompanyLogoUpdatedAt),
 		Position: r.Position, JobType: r.JobType, URL: r.Url, Channel: r.Channel, Location: r.Location,
 		SalaryMin: r.SalaryMin, SalaryMax: r.SalaryMax, Status: r.Status,
 		DeadlineDate: domain.FormatDate(r.DeadlineDate), AppliedDate: domain.FormatDate(r.AppliedDate),

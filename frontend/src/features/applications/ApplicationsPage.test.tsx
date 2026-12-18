@@ -21,6 +21,8 @@ const sampleApplication: Application = {
   id: "f4eab057-ac3b-4ebe-ad3d-9e3e0d1be1c5",
   companyId: "company-1",
   companyName: "Acme Corp",
+  companyDomain: null,
+  companyLogoUrl: null,
   position: "Frontend Intern",
   jobType: "internship",
   url: null,
@@ -210,13 +212,39 @@ describe("ApplicationsPage optional group-by-company view", () => {
 
     const groups = groupApplicationsByCompany([a1, a2, a3]);
     expect(groups).toHaveLength(2);
-    expect(groups[0]).toEqual({ companyId: "co-1", companyName: "Acme Corp", items: [a1, a3] });
-    expect(groups[1]).toEqual({ companyId: "co-2", companyName: "Beta Co", items: [a2] });
+    expect(groups[0]).toEqual({
+      companyId: "co-1",
+      companyName: "Acme Corp",
+      companyDomain: null,
+      companyLogoUrl: null,
+      items: [a1, a3],
+    });
+    expect(groups[1]).toEqual({
+      companyId: "co-2",
+      companyName: "Beta Co",
+      companyDomain: null,
+      companyLogoUrl: null,
+      items: [a2],
+    });
   });
 
   it("renders a group-by-company toggle and groups rows under company headers when group=company is active", async () => {
-    const a1: Application = { ...sampleApplication, id: "a1", companyId: "co-1", companyName: "Acme Corp", position: "Frontend Intern" };
-    const a2: Application = { ...sampleApplication, id: "a2", companyId: "co-1", companyName: "Acme Corp", position: "Backend Intern" };
+    const a1: Application = {
+      ...sampleApplication,
+      id: "a1",
+      companyId: "co-1",
+      companyName: "Acme Corp",
+      companyLogoUrl: "/api/companies/co-1/logo?v=9",
+      position: "Frontend Intern",
+    };
+    const a2: Application = {
+      ...sampleApplication,
+      id: "a2",
+      companyId: "co-1",
+      companyName: "Acme Corp",
+      companyLogoUrl: "/api/companies/co-1/logo?v=9",
+      position: "Backend Intern",
+    };
     const a3: Application = { ...sampleApplication, id: "a3", companyId: "co-2", companyName: "Beta Co", position: "QA Engineer" };
 
     const groupedHtml = await renderApplicationsPage({
@@ -232,6 +260,8 @@ describe("ApplicationsPage optional group-by-company view", () => {
     expect(groupedHtml).toContain("Frontend Intern");
     expect(groupedHtml).toContain("Backend Intern");
     expect(groupedHtml).toContain("QA Engineer");
+    expect(groupedHtml).toContain('src="/api/companies/co-1/logo?v=9"');
+    expect(groupedHtml).toContain("Edit logo and domain for Acme Corp");
     expect(groupedHtml).not.toContain("<table");
   });
 });
