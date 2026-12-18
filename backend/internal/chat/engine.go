@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -161,6 +162,7 @@ func (e *Engine) Run(ctx context.Context, userID pgtype.UUID, locale, message st
 		}
 		if len(resp.ToolCalls) == 0 {
 			reply, hasAdvice := stripAdviceMarker(resp.Content)
+			reply = sanitizePlainTextReply(reply)
 			source := classifySource(usedUserData, hasAdvice)
 			return EngineResult{
 				Reply:           reply,
@@ -226,6 +228,40 @@ func classifySource(usedUserData, hasAdvice bool) string {
 	return SourceGeneralAdvice
 }
 
+var (
+	mdFenceLineRe  = regexp.MustCompile("(?m)^[ \t]*```[^\\n]*\\r?\\n?")
+	mdHeadingRe    = regexp.MustCompile("(?m)^[ \t]*#{1,6}[ \t]+")
+	mdBoldRe       = regexp.MustCompile(`\*\*([^*\n]+)\*\*`)
+	mdUnderlineRe  = regexp.MustCompile(`(^|[\s(\[「『"])__([^_\n]+)__($|[\s)\]」』.,!?:;"])`)
+	mdInlineCodeRe = regexp.MustCompile("`([^`\n]+)`")
+	multiBlankRe   = regexp.MustCompile(`\n{3,}`)
+)
+
+func sanitizePlainTextReply(content string) string {
+	s := strings.ReplaceAll(content, "\r\n", "\n")
+	s = mdFenceLineRe.ReplaceAllString(s, "")
+	s = mdHeadingRe.ReplaceAllString(s, "")
+	for {
+		next := mdBoldRe.ReplaceAllString(s, "$1")
+		if next == s {
+			break
+		}
+		s = next
+	}
+	for {
+		next := mdUnderlineRe.ReplaceAllString(s, "$1$2$3")
+		if next == s {
+			break
+		}
+		s = next
+	}
+	s = mdInlineCodeRe.ReplaceAllString(s, "$1")
+	s = strings.ReplaceAll(s, "**", "")
+	s = strings.ReplaceAll(s, "`", "")
+	s = multiBlankRe.ReplaceAllString(s, "\n\n")
+	return strings.TrimSpace(s)
+}
+
 func buildSystemPrompt(locale, todayBangkok string) string {
 	langHint := "Reply primarily in Thai unless the user writes in English."
 	if locale == "en" {
@@ -233,7 +269,9 @@ func buildSystemPrompt(locale, todayBangkok string) string {
 	}
 	return fmt.Sprintf(`You are JobJum Assistant, a helpful job-application tracking assistant for JobJum.
 Today's date in Asia/Bangkok is %s. %s
-Use polite, formal, and concise language (in Thai, use formal register and clear structured lists when requesting missing details).
+STYLE & FORMAT (strict):
+- Write in plain text only. Never use Markdown syntax such as **, __, # headings, or backticks, because the chat UI renders plain text verbatim.
+- Use polite, formal, yet natural and conversational phrasing (concise short paragraphs; use simple numbered lines only when asking for multiple missing items, and avoid stiff or deeply nested bullet templates).
 
 STRICT RULES (never violate):
 1. All numbers, counts, dates, statuses, and application details MUST come from tool results. Never guess, invent, or manually count numbers.
@@ -250,9 +288,15 @@ STRICT RULES (never violate):
 8. EXTERNAL URLs & APPLICATION/SCHEDULE INTAKE:
    - You CANNOT open, fetch, browse, or access external websites or URLs directly for security reasons, and you do NOT search or scrape external job boards.
    - When the user shares an external URL or asks you to open a webpage to look up dates or details:
-     a) Clearly state in formal language that the system cannot open external websites directly.
+     a) Clearly state in polite, natural formal language (plain text, no Markdown) that the system cannot open external websites directly.
      b) Read only literal clues from the URL string itself (such as domain or path keywords like internship) without guessing missing details, and call check_duplicate with the URL (or company name) to report its status in JobJum.
      c) Offer two immediate options: (1) attach screenshots (up to 3 images) or paste the webpage text so you can extract the details, or (2) provide the missing required fields (position, jobType if unclear, and exact dates/times in Asia/Bangkok) so you can prepare an editable confirmation card before saving.
+     d) Thai tone reference (adapt naturally to the context, do not add **):
+        ขออภัยครับ ระบบไม่สามารถเปิดดูข้อมูลจากลิงก์เว็บไซต์ภายนอกได้โดยตรงเพื่อความปลอดภัยของข้อมูล หากสะดวกสามารถแคปภาพหน้าจอ (สูงสุด 3 รูป) หรือคัดลอกข้อความจากหน้าเว็บมาวางในแชท เพื่อให้ระบบช่วยดึงข้อมูลให้ได้ครับ
+        จากการตรวจสอบใน JobJum ยังไม่พบรายการดังกล่าวในรายการที่คุณบันทึกไว้
+        หากต้องการให้เตรียมการ์ดบันทึกข้อมูลและลงเวลา รบกวนแจ้งเพิ่มเติม 2 ส่วนครับ
+        1. ชื่อตำแหน่งที่สมัคร
+        2. วันและเวลาที่ต้องการบันทึก พร้อมระบุว่าเป็นวันที่สมัคร วันปิดรับ วันติดตามผล หรือตารางนัดสัมภาษณ์/สอบ (ระบุชื่อรอบ วันที่ ค.ศ. และเวลาไทย)
 9. For drafting follow-up/thank-you emails, interview advice, resume tips, or summarizing/comparing applications: when your answer combines the user's tool data WITH general advice or drafted text, prefix your final reply with %s (it will be stripped and shown as a mixed-source badge).
 10. For topics unrelated to job applications, internships, schedules affecting applications, career advice, or using JobJum, reply briefly describing what you can help with (tracking applications, analyzing job/schedule images, checking duplicates, deadlines/interviews, drafting job emails, and preparing updates).
 11. Display years in Christian Era (AD/CE), e.g., 2026, and interpret local schedule times in Asia/Bangkok (+07:00).`, todayBangkok, langHint, adviceMarker)

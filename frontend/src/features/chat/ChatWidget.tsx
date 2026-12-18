@@ -391,15 +391,6 @@ export function ChatWidget() {
                   </span>
                   <div className="min-w-0">
                     <h2 className="truncate text-sm font-bold tracking-tight text-text">{t("chat.title")}</h2>
-                    {usage ? (
-                      <p className="tabular mt-0.5 text-xs text-text-muted">
-                        {usage.dailyLimit !== null && usage.remaining !== null
-                          ? t("chat.remainingQuota", { remaining: usage.remaining, limit: usage.dailyLimit })
-                          : t("chat.usedTodayUnlimited", { used: usage.usedToday })}
-                      </p>
-                    ) : (
-                      <p className="mt-0.5 text-xs text-text-muted">{t("chat.subtitle")}</p>
-                    )}
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">

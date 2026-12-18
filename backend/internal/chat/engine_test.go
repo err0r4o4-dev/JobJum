@@ -466,3 +466,64 @@ func TestEngineExternalURLAndFormalTonePrompt(t *testing.T) {
 		}
 	}
 }
+
+func TestEnginePromptEnforcesPlainTextAndNaturalFormalTone(t *testing.T) {
+	var uid pgtype.UUID
+	_ = uid.Scan("11111111-1111-1111-1111-111111111111")
+
+	fp := &fakeProvider{
+		responses: []chat.CompletionResponse{{Content: "รับทราบครับ"}},
+	}
+	eng := chat.NewEngine(fp, &fakeExecutor{}, func() time.Time { return time.Date(2026, 12, 18, 5, 0, 0, 0, time.UTC) })
+	if _, err := eng.Run(context.Background(), uid, "th", "สวัสดี", nil); err != nil {
+		t.Fatalf("Run failed: %v", err)
+	}
+
+	sysMsg := strings.ToLower(fp.calls[0].Messages[0].Content)
+	for _, want := range []string{"plain text", "markdown", "**", "backtick", "natural"} {
+		if !strings.Contains(sysMsg, want) {
+			t.Errorf("system prompt missing %q guidance:\n%s", want, fp.calls[0].Messages[0].Content)
+		}
+	}
+}
+
+func TestEngineSanitizesMarkdownFormattingFromReply(t *testing.T) {
+	var uid pgtype.UUID
+	_ = uid.Scan("11111111-1111-1111-1111-111111111111")
+
+	rawReply := "### สรุปข้อมูล\n" +
+		"จากการตรวจสอบ **ยังไม่พบรายการฝึกงานของ SCB** ในระบบ และอ้างอิงลิงก์ https://careers.example.co.th/job_detail/a__b\n" +
+		"1. **ตำแหน่งฝึกงาน (Position)** ที่สมัคร\n" +
+		"2. __วันและเวลาที่ต้องการบันทึก__ เช่น `2026-12-18` เวลาไทย (`Asia/Bangkok`)\n" +
+		"```text\nตัวอย่างข้อความ\n```"
+
+	fp := &fakeProvider{
+		responses: []chat.CompletionResponse{{Content: rawReply}},
+	}
+	eng := chat.NewEngine(fp, &fakeExecutor{}, time.Now)
+	out, err := eng.Run(context.Background(), uid, "th", "ตรวจสอบให้หน่อย", nil)
+	if err != nil {
+		t.Fatalf("Run failed: %v", err)
+	}
+
+	for _, forbidden := range []string{"**", "### ", "`", "```"} {
+		if strings.Contains(out.Reply, forbidden) {
+			t.Errorf("sanitized reply still contains %q:\n%s", forbidden, out.Reply)
+		}
+	}
+	if strings.Contains(out.Reply, "__วันและเวลา") || strings.Contains(out.Reply, "บันทึก__") {
+		t.Errorf("sanitized reply still contains markdown underline:\n%s", out.Reply)
+	}
+	for _, want := range []string{
+		"สรุปข้อมูล",
+		"ยังไม่พบรายการฝึกงานของ SCB",
+		"https://careers.example.co.th/job_detail/a__b",
+		"1. ตำแหน่งฝึกงาน (Position) ที่สมัคร",
+		"2. วันและเวลาที่ต้องการบันทึก เช่น 2026-12-18 เวลาไทย (Asia/Bangkok)",
+		"ตัวอย่างข้อความ",
+	} {
+		if !strings.Contains(out.Reply, want) {
+			t.Errorf("sanitized reply missing expected text %q:\n%s", want, out.Reply)
+		}
+	}
+}
