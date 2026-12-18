@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { en } from "@/shared/i18n/en";
 import { ApplicationsPage } from "./ApplicationsPage";
 import { type Application, applicationsKeys } from "./api";
-import { shouldNavigateRowClick } from "./helpers";
+import { groupApplicationsByCompany, shouldNavigateRowClick } from "./helpers";
 
 interface RenderOptions {
   initialEntry?: string;
@@ -199,5 +199,39 @@ describe("ApplicationsPage clickable rows and cards", () => {
     expect(shouldNavigateRowClick({ target: plainCell, metaKey: true })).toBe(false);
     expect(shouldNavigateRowClick({ target: plainCell, ctrlKey: true })).toBe(false);
     expect(shouldNavigateRowClick({ target: plainCell, button: 1 })).toBe(false);
+  });
+});
+
+describe("ApplicationsPage optional group-by-company view", () => {
+  it("groups applications by companyId preserving first-seen company order", () => {
+    const a1: Application = { ...sampleApplication, id: "a1", companyId: "co-1", companyName: "Acme Corp", position: "Frontend Intern" };
+    const a2: Application = { ...sampleApplication, id: "a2", companyId: "co-2", companyName: "Beta Co", position: "Backend Engineer" };
+    const a3: Application = { ...sampleApplication, id: "a3", companyId: "co-1", companyName: "Acme Corp", position: "Backend Intern" };
+
+    const groups = groupApplicationsByCompany([a1, a2, a3]);
+    expect(groups).toHaveLength(2);
+    expect(groups[0]).toEqual({ companyId: "co-1", companyName: "Acme Corp", items: [a1, a3] });
+    expect(groups[1]).toEqual({ companyId: "co-2", companyName: "Beta Co", items: [a2] });
+  });
+
+  it("renders a group-by-company toggle and groups rows under company headers when group=company is active", async () => {
+    const a1: Application = { ...sampleApplication, id: "a1", companyId: "co-1", companyName: "Acme Corp", position: "Frontend Intern" };
+    const a2: Application = { ...sampleApplication, id: "a2", companyId: "co-1", companyName: "Acme Corp", position: "Backend Intern" };
+    const a3: Application = { ...sampleApplication, id: "a3", companyId: "co-2", companyName: "Beta Co", position: "QA Engineer" };
+
+    const groupedHtml = await renderApplicationsPage({
+      initialEntry: "/app/applications?group=company",
+      items: [a1, a2, a3],
+      total: 3,
+      counts: { interested: 3 },
+    });
+
+    expect(groupedHtml).toContain(`aria-pressed="true"`);
+    expect(groupedHtml).toContain("2 role(s)");
+    expect(groupedHtml).toContain("1 role(s)");
+    expect(groupedHtml).toContain("Frontend Intern");
+    expect(groupedHtml).toContain("Backend Intern");
+    expect(groupedHtml).toContain("QA Engineer");
+    expect(groupedHtml).not.toContain("<table");
   });
 });

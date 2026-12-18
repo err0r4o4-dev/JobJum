@@ -1,10 +1,11 @@
-import { MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Building2, ChevronDown, ChevronRight, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useAddJob } from "@/app/AddJobContext";
 import type { Locale } from "@/shared/i18n/locale";
+import { cn } from "@/shared/lib/cn";
 import { formatDate } from "@/shared/lib/dates";
 import { JOB_TYPES } from "@/shared/lib/jobTypes";
 import { APPLICATION_STATUSES, type ApplicationStatus } from "@/shared/lib/status";
@@ -14,7 +15,7 @@ import { SilentBadge, StatusBadge } from "@/shared/ui/StatusBadge";
 import { type Application, useApplications } from "./api";
 import { DeleteApplicationDialog } from "./DeleteApplicationDialog";
 import { EditApplicationDialog } from "./EditApplicationDialog";
-import { shouldNavigateRowClick } from "./helpers";
+import { groupApplicationsByCompany, shouldNavigateRowClick } from "./helpers";
 
 export function ApplicationsPage() {
   const { t, i18n } = useTranslation();
@@ -28,9 +29,11 @@ export function ApplicationsPage() {
   const silent = params.get("silent") === "true";
   const q = params.get("q") ?? "";
   const sort = params.get("sort") === "deadline" ? "deadline" : "updated";
+  const groupByCompany = params.get("group") === "company";
 
   const [editing, setEditing] = useState<Application | null>(null);
   const [deleting, setDeleting] = useState<Application | null>(null);
+  const [collapsedCompanies, setCollapsedCompanies] = useState<Record<string, boolean>>({});
 
   const list = useApplications({
     status: status || undefined,
@@ -53,6 +56,11 @@ export function ApplicationsPage() {
   const counts = list.data?.counts ?? {};
   const total = list.data?.total ?? 0;
   const silentCount = list.data?.silentCount ?? 0;
+  const companyGroups = groupByCompany && list.data ? groupApplicationsByCompany(list.data.items) : [];
+
+  const toggleCompanyCollapse = (companyId: string) => {
+    setCollapsedCompanies((prev) => ({ ...prev, [companyId]: !prev[companyId] }));
+  };
 
   return (
     <div className="space-y-5">
@@ -65,10 +73,25 @@ export function ApplicationsPage() {
             {total}
           </span>
         </div>
-        <Button onClick={() => openAddJob()}>
-          <Plus aria-hidden />
-          {t("common.addJob")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-pressed={groupByCompany}
+            onClick={() => setParam("group", groupByCompany ? null : "company")}
+            className={cn(
+              groupByCompany && "border-primary/60 bg-primary-soft text-primary dark:bg-[#102347]",
+            )}
+          >
+            <Building2 className="size-4" aria-hidden />
+            {t("applications.viewGroupByCompany")}
+          </Button>
+          <Button onClick={() => openAddJob()}>
+            <Plus aria-hidden />
+            {t("common.addJob")}
+          </Button>
+        </div>
       </div>
 
       <section className="jj-glass-card rounded-card border border-border p-4 sm:p-5">
@@ -172,7 +195,75 @@ export function ApplicationsPage() {
         </div>
       ) : null}
 
-      {list.data && list.data.items.length > 0 ? (
+      {list.data && list.data.items.length > 0 && groupByCompany ? (
+        <div className="space-y-3">
+          {companyGroups.map((group) => {
+            const isExpanded = !collapsedCompanies[group.companyId];
+            return (
+              <section
+                key={group.companyId}
+                className="jj-glass-card overflow-hidden rounded-card border border-border"
+              >
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  onClick={() => toggleCompanyCollapse(group.companyId)}
+                  className="flex w-full items-center justify-between gap-3 bg-surface-raised/55 px-4 py-3 text-left transition-colors hover:bg-surface-raised/85 sm:px-5"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    {isExpanded ? (
+                      <ChevronDown className="size-4 shrink-0 text-text-muted" aria-hidden />
+                    ) : (
+                      <ChevronRight className="size-4 shrink-0 text-text-muted" aria-hidden />
+                    )}
+                    <span className="truncate text-sm font-bold text-text sm:text-base">
+                      {group.companyName}
+                    </span>
+                  </span>
+                  <span className="tabular shrink-0 rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-semibold text-text-muted">
+                    {t("applications.companyPositionCount", { count: group.items.length })}
+                  </span>
+                </button>
+                {isExpanded ? (
+                  <ul className="divide-y divide-border/70 border-t border-border/70">
+                    {group.items.map((item) => (
+                      <li
+                        key={item.id}
+                        onClick={(e) => {
+                          if (shouldNavigateRowClick(e)) {
+                            void navigate(`/app/applications/${item.id}`);
+                          }
+                        }}
+                        className="flex cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-3.5 text-sm transition-colors hover:bg-surface-raised/55 sm:flex-nowrap sm:px-5"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            to={`/app/applications/${item.id}`}
+                            className="block truncate font-medium text-text hover:text-primary"
+                          >
+                            {item.position}
+                          </Link>
+                          <span className="text-xs text-text-muted">{t(`jobType.${item.jobType}`)}</span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <StatusBadge status={item.status} />
+                          {item.isSilent ? <SilentBadge /> : null}
+                          <span className="tabular text-xs font-medium text-text-muted">
+                            {item.appliedDate ? formatDate(item.appliedDate, locale) : "—"}
+                          </span>
+                          <div onClick={(e) => e.stopPropagation()}>
+                            <RowActions item={item} onEdit={() => setEditing(item)} onDelete={() => setDeleting(item)} />
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </section>
+            );
+          })}
+        </div>
+      ) : list.data && list.data.items.length > 0 ? (
         <>
           <div className="jj-glass-card hidden overflow-x-auto rounded-card border border-border md:block">
             <table className="w-full text-left text-sm">

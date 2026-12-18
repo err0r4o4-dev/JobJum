@@ -46,6 +46,33 @@ export function formatDateTime(iso: string | null | undefined, locale: Locale): 
   return `${formatDate(bkkParts.format(d), locale)} ${bkkTime.format(d)}`;
 }
 
+export function formatTime(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return bkkTime.format(d);
+}
+
+const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+function parseIsoDateUtcMs(isoDate: string | null | undefined): number | null {
+  if (!isoDate) return null;
+  const m = ISO_DATE_RE.exec(isoDate);
+  if (!m) return null;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+export function diffDays(
+  fromIsoDate: string | null | undefined,
+  toIsoDate: string | null | undefined,
+): number | null {
+  const fromMs = parseIsoDateUtcMs(fromIsoDate);
+  const toMs = parseIsoDateUtcMs(toIsoDate);
+  if (fromMs === null || toMs === null) return null;
+  return Math.round((toMs - fromMs) / MS_PER_DAY);
+}
+
 // คืนวันปัจจุบันในรูป YYYY-MM-DD ตามเขต Asia/Bangkok
 export function todayBangkok(now: Date = new Date()): string {
   return bkkParts.format(now);

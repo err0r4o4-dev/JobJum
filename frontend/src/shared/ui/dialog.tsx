@@ -12,16 +12,27 @@ export const DialogClose = D.Close;
 
 export function DialogContent({
   className,
+  overlayClassName,
   children,
   title,
   description,
   hideClose = false,
   ...props
-}: ComponentProps<typeof D.Content> & { title: ReactNode; description?: ReactNode; hideClose?: boolean }) {
+}: ComponentProps<typeof D.Content> & {
+  title: ReactNode;
+  description?: ReactNode;
+  hideClose?: boolean;
+  overlayClassName?: string;
+}) {
   const { t } = useTranslation();
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-40 bg-[#030917]/60 backdrop-blur-xs data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+      <D.Overlay
+        className={cn(
+          "fixed inset-0 z-40 bg-[#030917]/60 backdrop-blur-xs data-[state=open]:animate-in data-[state=open]:fade-in-0",
+          overlayClassName,
+        )}
+      />
       <D.Content
         className={cn(
           "jj-glass-elevated fixed z-50 flex max-h-[92dvh] w-full flex-col overflow-y-auto border border-border p-6 text-text outline-none sm:p-7",

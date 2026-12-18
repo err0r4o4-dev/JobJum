@@ -1,4 +1,28 @@
 import type { DuplicateCheckRequest, DuplicateCheckResult } from "@/features/duplicate-check/api";
+import type { Application } from "./api";
+
+export interface CompanyApplicationGroup {
+  companyId: string;
+  companyName: string;
+  items: Application[];
+}
+
+export function groupApplicationsByCompany(items: readonly Application[]): CompanyApplicationGroup[] {
+  const map = new Map<string, CompanyApplicationGroup>();
+  for (const item of items) {
+    const existing = map.get(item.companyId);
+    if (existing) {
+      existing.items.push(item);
+    } else {
+      map.set(item.companyId, {
+        companyId: item.companyId,
+        companyName: item.companyName,
+        items: [item],
+      });
+    }
+  }
+  return Array.from(map.values());
+}
 
 const INTERACTIVE_ROW_SELECTOR = 'a, button, input, select, textarea, [role="menuitem"], [role="menu"]';
 const HTTP_URL_RE = /^https?:\/\/.+/i;

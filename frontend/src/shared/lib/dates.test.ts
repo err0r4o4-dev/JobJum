@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatTimestamp, todayBangkok } from "./dates";
+import { diffDays, formatDate, formatTime, formatTimestamp, todayBangkok } from "./dates";
 
 describe("formatDate", () => {
   it("formats YYYY-MM-DD in Christian Era for Thai and English", () => {
@@ -29,5 +29,35 @@ describe("todayBangkok", () => {
   it("computes YYYY-MM-DD in Asia/Bangkok", () => {
     expect(todayBangkok(new Date("2026-12-17T16:59:59Z"))).toBe("2026-12-17");
     expect(todayBangkok(new Date("2026-12-17T17:00:00Z"))).toBe("2026-12-18");
+  });
+});
+
+describe("diffDays", () => {
+  it("returns exact signed calendar-day difference between YYYY-MM-DD dates", () => {
+    expect(diffDays("2026-12-19", "2026-12-19")).toBe(0);
+    expect(diffDays("2026-12-19", "2026-12-20")).toBe(1);
+    expect(diffDays("2026-12-19", "2026-12-22")).toBe(3);
+    expect(diffDays("2026-12-10", "2026-12-19")).toBe(9);
+    expect(diffDays("2026-12-20", "2026-12-19")).toBe(-1);
+    expect(diffDays("2026-12-31", "2027-01-02")).toBe(2);
+  });
+
+  it("returns null for invalid dates", () => {
+    expect(diffDays("bad", "2026-12-19")).toBeNull();
+    expect(diffDays("2026-12-19", "bad")).toBeNull();
+    expect(diffDays(null, "2026-12-19")).toBeNull();
+  });
+});
+
+describe("formatTime", () => {
+  it("formats UTC timestamp as HH:mm in Asia/Bangkok", () => {
+    expect(formatTime("2026-12-19T07:30:00Z")).toBe("14:30");
+    expect(formatTime("2026-12-19T17:05:00Z")).toBe("00:05");
+  });
+
+  it("returns empty string for null or invalid input", () => {
+    expect(formatTime(null)).toBe("");
+    expect(formatTime(undefined)).toBe("");
+    expect(formatTime("invalid")).toBe("");
   });
 });
