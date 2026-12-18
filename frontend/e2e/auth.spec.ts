@@ -12,26 +12,23 @@ test("visiting a nested /app route without logging in redirects to /login", asyn
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test("login sets an HttpOnly session cookie and shows the first-visit question", async ({ page, context }) => {
-  await login(page, { onboard: false });
+test("login sets an HttpOnly session cookie and lands directly on /app without onboarding", async ({
+  page,
+  context,
+}) => {
+  await login(page);
 
   const cookies = await context.cookies();
   const session = cookies.find((c) => c.name === "jj_session");
   expect(session?.httpOnly).toBe(true);
   expect(session?.sameSite).toBe("Lax");
 
-  const dialog = page.getByRole("dialog", { name: "กำลังหางานประเภทไหน" });
-  await expect(dialog).toBeVisible();
-  await dialog.getByText("ฝึกงาน/สหกิจ").click();
-  await dialog.getByRole("button", { name: "ไปต่อ" }).click();
-  await expect(dialog).toBeHidden();
-
-  // คำตอบถูกบันทึก และคำถามไม่แสดงซ้ำ
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("heading", { name: "วันนี้ต้องทำอะไร" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.goto("/app/settings");
-  await expect(page.getByRole("checkbox", { name: "ฝึกงาน/สหกิจ" })).toBeChecked();
+  await expect(page.getByText("ประเภทงานที่สนใจ")).toHaveCount(0);
 });
 
 test("logout invalidates the session", async ({ page, context }) => {
@@ -76,11 +73,7 @@ test("email sign-up, wrong password rejection, and email login flow", async ({ p
   const session = cookies.find((c) => c.name === "jj_session");
   expect(session?.httpOnly).toBe(true);
   expect(session?.sameSite).toBe("Lax");
-
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "ข้าม" }).click();
-  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await page.goto("/app/settings");
   await expect(page.locator("#main").getByText(email)).toBeVisible();

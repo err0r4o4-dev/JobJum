@@ -3,11 +3,13 @@ import i18next from "i18next";
 import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { MemoryRouter } from "react-router";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Me } from "@/features/auth/session";
 import type { CheckContinuePayload } from "@/features/duplicate-check/DuplicateCheckPanel";
 import type { DuplicateCheckResult } from "@/features/duplicate-check/api";
+import type { TodayResponse } from "@/features/today/api";
 import { th } from "@/shared/i18n/th";
+import { type ApplicationList, applicationsKeys } from "./api";
 import { buildPassiveDuplicateRequest, shouldShowPassiveWarning } from "./helpers";
 
 type AddDialogModule = typeof import("./AddApplicationDialog");
@@ -27,6 +29,8 @@ const sampleMe: Me = {
   onboarded: true,
 };
 
+const storageMap = new Map<string, string>();
+
 beforeAll(async () => {
   vi.stubGlobal("document", {
     documentElement: {
@@ -37,10 +41,23 @@ beforeAll(async () => {
       },
     },
   });
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => storageMap.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      storageMap.set(key, value);
+    },
+    removeItem: (key: string) => {
+      storageMap.delete(key);
+    },
+  });
   const [mod, sessionMod] = await Promise.all([import("./AddApplicationDialog"), import("@/features/auth/session")]);
   AddApplicationForm = mod.AddApplicationForm;
   PassiveDuplicateBanner = mod.PassiveDuplicateBanner;
   meKey = sessionMod.meKey;
+});
+
+afterEach(() => {
+  storageMap.clear();
 });
 
 afterAll(() => {
@@ -61,12 +78,20 @@ async function createI18n() {
 async function renderAddForm(options: {
   initialPayload?: CheckContinuePayload | null;
   me?: Me;
+  today?: Partial<TodayResponse>;
+  applicationsList?: Partial<ApplicationList>;
 } = {}): Promise<string> {
   const i18n = await createI18n();
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   queryClient.setQueryData(meKey, options.me ?? sampleMe);
+  if (options.today) {
+    queryClient.setQueryData(["today"], options.today);
+  }
+  if (options.applicationsList) {
+    queryClient.setQueryData(applicationsKeys.list({}), options.applicationsList);
+  }
 
   return renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
@@ -223,16 +248,55 @@ describe("AddApplicationForm direct entry layout", () => {
     expect(html).not.toContain(`>${th.common.back}<`);
   });
 
-  it("renders job types as pill radio choices with the user's default job type checked instead of a select dropdown", async () => {
+  it("renders job types as pill radio choices and falls back to full_time ignoring me.defaultJobTypes", async () => {
     const html = await renderAddForm();
 
     expect(html).not.toContain("<select");
     expect(html).toContain(`name="jobType"`);
-    expect(html).toMatch(/<input[^>]*name="jobType"[^>]*checked=""[^>]*value="internship"[^>]*\/>/);
+    expect(html).toMatch(/<input[^>]*name="jobType"[^>]*checked=""[^>]*value="full_time"[^>]*\/>/);
     expect(html).toContain(th.jobType.internship);
     expect(html).toContain(th.jobType.full_time);
     expect(html).toContain(th.jobType.part_time);
     expect(html).toContain(th.jobType.contract);
+  });
+
+  it("uses the last saved job type from localStorage for the signed-in user", async () => {
+    storageMap.set(`jobjum.lastJobType.${sampleMe.id}`, "part_time");
+    const html = await renderAddForm();
+
+    expect(html).toMatch(/<input[^>]*name="jobType"[^>]*checked=""[^>]*value="part_time"[^>]*\/>/);
+  });
+
+  it("falls back to the latest application job type from query cache when localStorage is empty", async () => {
+    const html = await renderAddForm({
+      today: {
+        recentApplications: [
+          {
+            id: "app-latest",
+            companyId: "comp-1",
+            companyName: "KBTG",
+            position: "Software Contractor",
+            jobType: "contract",
+            url: null,
+            channel: null,
+            location: null,
+            salaryMin: null,
+            salaryMax: null,
+            status: "waiting",
+            deadlineDate: null,
+            appliedDate: "2026-12-18",
+            followUpDate: null,
+            notes: "",
+            isSilent: false,
+            statusUpdatedAt: "2026-12-18T00:00:00Z",
+            createdAt: "2026-12-18T00:00:00Z",
+            updatedAt: "2026-12-18T00:00:00Z",
+          },
+        ],
+      },
+    });
+
+    expect(html).toMatch(/<input[^>]*name="jobType"[^>]*checked=""[^>]*value="contract"[^>]*\/>/);
   });
 
   it("shows all optional field groups immediately without a collapsible toggle button", async () => {

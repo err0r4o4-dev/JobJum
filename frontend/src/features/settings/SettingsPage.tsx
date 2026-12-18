@@ -1,14 +1,11 @@
-import { LogOut, Mail, ShieldCheck, User } from "lucide-react";
+import { Mail, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useLogout, useMe, useUpdateMe } from "@/features/auth/session";
-import { Button } from "@/shared/ui/button";
-import { JobTypeChoices } from "@/shared/ui/JobTypeChoices";
+import { useMe, useUpdateMe } from "@/features/auth/session";
 
 export function SettingsPage() {
   const { t } = useTranslation();
   const me = useMe().data;
   const update = useUpdateMe();
-  const logout = useLogout();
   if (!me) return null;
 
   const initial = (me.name || me.email || "J").trim().charAt(0).toUpperCase();
@@ -57,14 +54,6 @@ export function SettingsPage() {
         </div>
 
         <div className="space-y-5">
-          <section className="jj-glass-card rounded-card border border-border p-5 sm:p-6">
-            <JobTypeChoices
-              legend={t("settings.jobTypes")}
-              value={me.defaultJobTypes}
-              onChange={(next) => update.mutate({ defaultJobTypes: next })}
-            />
-          </section>
-
           <section
             className="jj-glass-card rounded-card border border-border p-5 sm:p-6"
             aria-labelledby="notifications-h"

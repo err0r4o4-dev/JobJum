@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Info } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -12,16 +13,17 @@ import {
   type DuplicateCheckResult,
   useCreateAlias,
 } from "@/features/duplicate-check/api";
+import type { TodayResponse } from "@/features/today/api";
 import { api } from "@/shared/api/client";
 import type { Locale } from "@/shared/i18n/locale";
 import { formatDate, todayBangkok } from "@/shared/lib/dates";
-import { JOB_TYPES, type JobType } from "@/shared/lib/jobTypes";
+import { JOB_TYPES, type JobType, loadLastJobType, resolveDefaultJobType } from "@/shared/lib/jobTypes";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { Field, Input, Textarea } from "@/shared/ui/Field";
 import { StatusBadge } from "@/shared/ui/StatusBadge";
 import { UnsavedConfirmDialog } from "@/shared/ui/UnsavedConfirmDialog";
-import { type Application, useCreateApplication } from "./api";
+import { type Application, type ApplicationList, applicationsKeys, useCreateApplication } from "./api";
 import { buildPassiveDuplicateRequest, shouldShowPassiveWarning } from "./helpers";
 
 const PASSIVE_CHECK_DEBOUNCE_MS = 400;
@@ -150,10 +152,18 @@ export function AddApplicationForm({
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const qc = useQueryClient();
   const me = useMe().data;
   const create = useCreateApplication();
   const alias = useCreateAlias();
-  const defaultJobType: JobType = me?.defaultJobTypes[0] ?? "full_time";
+  const latestApplicationJobType =
+    qc.getQueryData<TodayResponse>(["today"])?.recentApplications[0]?.jobType ??
+    qc.getQueryData<ApplicationList>(applicationsKeys.list({}))?.items[0]?.jobType ??
+    null;
+  const defaultJobType: JobType = resolveDefaultJobType({
+    stored: loadLastJobType(me?.id),
+    latestApplicationJobType,
+  });
 
   const [linkedCompany, setLinkedCompany] = useState<{ id: string; name: string } | null>(
     initialPayload?.companyId && initialPayload.companyName

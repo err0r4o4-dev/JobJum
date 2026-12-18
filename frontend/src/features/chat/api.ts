@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type Schemas } from "@/shared/api/client";
 import { applicationsKeys } from "@/features/applications/api";
+import { api, type Schemas } from "@/shared/api/client";
+import { isJobType, saveLastJobType } from "@/shared/lib/jobTypes";
 import { isSafeProposalEndpoint } from "./helpers";
 
 export type ChatUsage = Schemas["ChatUsage"];
@@ -70,11 +71,14 @@ export function useApplyProposedChange() {
       if (proposal.action === "create_application") {
         let appId = createdApplicationId;
         if (!appId) {
-          const created = await api<{ id: string }>("/applications", {
+          const created = await api<{ id: string; jobType?: unknown }>("/applications", {
             method: "POST",
             body: payload,
           });
           appId = created.id;
+          if (isJobType(created.jobType)) {
+            saveLastJobType(created.jobType, qc.getQueryData<Schemas["Me"]>(["me"])?.id);
+          }
         }
         if (initialInterview) {
           try {

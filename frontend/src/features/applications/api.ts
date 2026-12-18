@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type Schemas } from "@/shared/api/client";
+import { saveLastJobType } from "@/shared/lib/jobTypes";
 
 export type Application = Schemas["Application"];
 export type ApplicationDetail = Schemas["ApplicationDetail"];
@@ -51,7 +52,8 @@ export function useCreateApplication() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: CreateApplication) => api<Application>("/applications", { method: "POST", body }),
-    onSuccess: () => {
+    onSuccess: (created) => {
+      saveLastJobType(created.jobType, qc.getQueryData<Schemas["Me"]>(["me"])?.id);
       void qc.invalidateQueries({ queryKey: applicationsKeys.all });
       void qc.invalidateQueries({ queryKey: ["today"] });
       void qc.invalidateQueries({ queryKey: ["calendar"] });

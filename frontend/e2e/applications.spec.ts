@@ -61,3 +61,20 @@ test("passive inline duplicate warning warns on same company without blocking sa
   await expect(page.getByRole("link", { name: "Frontend Engineer" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Product Manager" })).toBeVisible();
 });
+
+test("add job dialog remembers the last saved job type", async ({ page }) => {
+  await login(page);
+
+  await page.goto("/app/applications");
+  await page.getByRole("button", { name: "เพิ่มงาน" }).first().click();
+  let dialog = page.getByRole("dialog", { name: "เพิ่มงาน" });
+  await dialog.getByLabel(/บริษัท/).fill("KBTG");
+  await dialog.getByLabel(/ตำแหน่ง/).fill("Backend Intern");
+  await dialog.getByText("ฝึกงาน/สหกิจ").click();
+  await dialog.getByRole("button", { name: "บันทึก", exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole("button", { name: "เพิ่มงาน" }).first().click();
+  dialog = page.getByRole("dialog", { name: "เพิ่มงาน" });
+  await expect(dialog.getByRole("radio", { name: "ฝึกงาน/สหกิจ" })).toBeChecked();
+});

@@ -8,7 +8,6 @@ import type { Application } from "@/features/applications/api";
 import { useLogout, useMe, useUpdateMe } from "@/features/auth/session";
 import { ChatWidget } from "@/features/chat/ChatWidget";
 import type { CheckContinuePayload } from "@/features/duplicate-check/DuplicateCheckPanel";
-import { OnboardingDialog } from "@/features/onboarding/OnboardingDialog";
 import { applyLocale } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { BrandWordmark } from "@/shared/ui/BrandMark";
@@ -287,7 +286,6 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
           </ul>
         </nav>
 
-        {me ? <OnboardingDialog me={me} /> : null}
         <AddApplicationDialog
           open={addOpen}
           initialPayload={addPrefill}

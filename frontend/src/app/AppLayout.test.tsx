@@ -121,4 +121,9 @@ describe("AppLayout sidebar and header structure", () => {
     expect(aside).toContain("แพ็กเกจ Pro");
     expect(aside).toContain("เร็ว ๆ นี้");
   });
+
+  it("does not render an onboarding dialog even when the user has not onboarded", async () => {
+    const html = await renderAppLayout("/app", { ...sampleMe, onboarded: false });
+    expect(html).not.toContain("กำลังหางานประเภทไหน");
+  });
 });

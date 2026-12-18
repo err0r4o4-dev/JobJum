@@ -245,18 +245,12 @@ export const en: Messages = {
     feature4Body: "Ask anything about your applications",
     backToLanding: "Back to overview",
   },
-  onboarding: {
-    title: "What kind of work are you looking for?",
-    description: "Pick one or more. This sets the default when you add a job, and you can change it in Settings.",
-    continue: "Continue",
-  },
   settings: {
     title: "Settings",
     profile: "Profile",
     profileHint: "Your account name and email can't be edited here.",
     name: "Name",
     email: "Email",
-    jobTypes: "Types of work",
     notifications: "Email notifications",
     notificationsToggle: "Send one daily summary email when something is coming up",
     notificationsHint: "Sent once a day at 09:00 Bangkok time only when you have upcoming items. Turning this off never hides items on the web.",
