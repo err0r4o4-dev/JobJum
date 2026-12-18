@@ -108,8 +108,6 @@ export const th = {
     channelPlaceholder: "เช่น LinkedIn, เว็บบริษัท",
     locationPlaceholder: "เช่น กรุงเทพฯ (Hybrid)",
     notesPlaceholder: "ข้อมูลเพิ่มเติม เช่น ชื่อผู้ติดต่อ หรือสิ่งที่ต้องเตรียม",
-    optionalSection: "ข้อมูลเพิ่มเติม (กรอกทีหลังได้)",
-    optionalSectionHint: "ลิงก์, วันสำคัญ, เงินเดือน, โน้ต",
     groupSource: "ลิงก์และช่องทาง",
     groupDates: "วันสำคัญ",
     groupCompensation: "สถานที่และเงินเดือน",

@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertTriangle, ChevronDown, ChevronUp, Info } from "lucide-react";
+import { AlertTriangle, Info } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -109,7 +109,7 @@ function AddApplicationDialogInner({
         <DialogContent
           title={t("applications.addModalTitle")}
           description={t("applications.addModalDescription")}
-          className="sm:max-w-xl"
+          className="sm:w-[calc(100%-2rem)] sm:max-w-3xl"
         >
           <AddApplicationForm
             initialPayload={initialPayload}
@@ -138,14 +138,12 @@ function AddApplicationDialogInner({
 
 export function AddApplicationForm({
   initialPayload,
-  defaultShowOptional,
   onCancel,
   onSaved,
   onNavigateExisting,
   onDirtyChange,
 }: {
   initialPayload?: CheckContinuePayload | null;
-  defaultShowOptional?: boolean;
   onCancel: () => void;
   onSaved: (app: Application) => void;
   onNavigateExisting: () => void;
@@ -157,9 +155,6 @@ export function AddApplicationForm({
   const alias = useCreateAlias();
   const defaultJobType: JobType = me?.defaultJobTypes[0] ?? "full_time";
 
-  const [showOptional, setShowOptional] = useState(
-    defaultShowOptional ?? Boolean(initialPayload?.url),
-  );
   const [linkedCompany, setLinkedCompany] = useState<{ id: string; name: string } | null>(
     initialPayload?.companyId && initialPayload.companyName
       ? { id: initialPayload.companyId, name: initialPayload.companyName.trim() }
@@ -403,99 +398,77 @@ export function AddApplicationForm({
         </div>
       </fieldset>
 
-      <div className="rounded-card border border-border bg-surface-raised/60">
-        <button
-          type="button"
-          aria-expanded={showOptional}
-          aria-controls="add-optional-section"
-          onClick={() => setShowOptional((v) => !v)}
-          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-raised/90"
-        >
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-text">{t("applications.optionalSection")}</p>
-            <p className="text-xs text-text-muted">{t("applications.optionalSectionHint")}</p>
+      <div className="divide-y divide-border/70 rounded-card border border-border bg-surface-raised/55 px-4 sm:px-5">
+        <section className="space-y-3 py-4">
+          <h3 className="text-xs font-semibold tracking-wide text-text-muted">{t("applications.groupSource")}</h3>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="add-url" label={t("applications.fieldUrl")} error={errMsg("url")}>
+              <Input
+                id="add-url"
+                type="url"
+                defaultValue={initialPayload?.url ?? ""}
+                placeholder="https://…"
+                {...form.register("url")}
+              />
+            </Field>
+            <Field id="add-channel" label={t("applications.fieldChannel")}>
+              <Input
+                id="add-channel"
+                placeholder={t("applications.channelPlaceholder")}
+                {...form.register("channel")}
+              />
+            </Field>
           </div>
-          {showOptional ? (
-            <ChevronUp className="size-4 shrink-0 text-text-muted" aria-hidden />
-          ) : (
-            <ChevronDown className="size-4 shrink-0 text-text-muted" aria-hidden />
-          )}
-        </button>
+        </section>
 
-        {showOptional ? (
-          <div id="add-optional-section" className="divide-y divide-border/70 border-t border-border/70 px-4">
-            <section className="space-y-3 py-4">
-              <h3 className="text-xs font-semibold tracking-wide text-text-muted">{t("applications.groupSource")}</h3>
-              <div className="grid gap-3.5 sm:grid-cols-2">
-                <Field id="add-url" label={t("applications.fieldUrl")} error={errMsg("url")}>
-                  <Input
-                    id="add-url"
-                    type="url"
-                    defaultValue={initialPayload?.url ?? ""}
-                    placeholder="https://…"
-                    {...form.register("url")}
-                  />
-                </Field>
-                <Field id="add-channel" label={t("applications.fieldChannel")}>
-                  <Input
-                    id="add-channel"
-                    placeholder={t("applications.channelPlaceholder")}
-                    {...form.register("channel")}
-                  />
-                </Field>
-              </div>
-            </section>
-
-            <section className="space-y-3 py-4">
-              <h3 className="text-xs font-semibold tracking-wide text-text-muted">{t("applications.groupDates")}</h3>
-              <div className="grid gap-3.5 sm:grid-cols-3">
-                <Field id="add-deadline" label={t("applications.fieldDeadline")}>
-                  <Input id="add-deadline" type="date" {...form.register("deadlineDate")} />
-                </Field>
-                {statusValue === "waiting" ? (
-                  <Field id="add-applied" label={t("applications.fieldAppliedDate")}>
-                    <Input id="add-applied" type="date" {...form.register("appliedDate")} />
-                  </Field>
-                ) : null}
-                <Field id="add-followup" label={t("applications.fieldFollowUp")}>
-                  <Input id="add-followup" type="date" {...form.register("followUpDate")} />
-                </Field>
-              </div>
-            </section>
-
-            <section className="space-y-3 py-4">
-              <h3 className="text-xs font-semibold tracking-wide text-text-muted">
-                {t("applications.groupCompensation")}
-              </h3>
-              <div className="grid gap-3.5 sm:grid-cols-3">
-                <Field id="add-location" label={t("applications.fieldLocation")}>
-                  <Input
-                    id="add-location"
-                    placeholder={t("applications.locationPlaceholder")}
-                    {...form.register("location")}
-                  />
-                </Field>
-                <Field id="add-smin" label={t("applications.fieldSalaryMin")} error={errMsg("salaryMin")}>
-                  <Input id="add-smin" type="number" min={0} {...form.register("salaryMin")} />
-                </Field>
-                <Field id="add-smax" label={t("applications.fieldSalaryMax")}>
-                  <Input id="add-smax" type="number" min={0} {...form.register("salaryMax")} />
-                </Field>
-              </div>
-            </section>
-
-            <section className="space-y-3 py-4">
-              <h3 className="text-xs font-semibold tracking-wide text-text-muted">{t("applications.groupNotes")}</h3>
-              <Field id="add-notes" label={t("applications.fieldNotes")}>
-                <Textarea
-                  id="add-notes"
-                  placeholder={t("applications.notesPlaceholder")}
-                  {...form.register("notes")}
-                />
+        <section className="space-y-3 py-4">
+          <h3 className="text-xs font-semibold tracking-wide text-text-muted">{t("applications.groupDates")}</h3>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field id="add-deadline" label={t("applications.fieldDeadline")}>
+              <Input id="add-deadline" type="date" {...form.register("deadlineDate")} />
+            </Field>
+            {statusValue === "waiting" ? (
+              <Field id="add-applied" label={t("applications.fieldAppliedDate")}>
+                <Input id="add-applied" type="date" {...form.register("appliedDate")} />
               </Field>
-            </section>
+            ) : null}
+            <Field id="add-followup" label={t("applications.fieldFollowUp")}>
+              <Input id="add-followup" type="date" {...form.register("followUpDate")} />
+            </Field>
           </div>
-        ) : null}
+        </section>
+
+        <section className="space-y-3 py-4">
+          <h3 className="text-xs font-semibold tracking-wide text-text-muted">
+            {t("applications.groupCompensation")}
+          </h3>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field id="add-location" label={t("applications.fieldLocation")}>
+              <Input
+                id="add-location"
+                placeholder={t("applications.locationPlaceholder")}
+                {...form.register("location")}
+              />
+            </Field>
+            <Field id="add-smin" label={t("applications.fieldSalaryMin")} error={errMsg("salaryMin")}>
+              <Input id="add-smin" type="number" min={0} {...form.register("salaryMin")} />
+            </Field>
+            <Field id="add-smax" label={t("applications.fieldSalaryMax")}>
+              <Input id="add-smax" type="number" min={0} {...form.register("salaryMax")} />
+            </Field>
+          </div>
+        </section>
+
+        <section className="space-y-3 py-4">
+          <h3 className="text-xs font-semibold tracking-wide text-text-muted">{t("applications.groupNotes")}</h3>
+          <Field id="add-notes" label={t("applications.fieldNotes")}>
+            <Textarea
+              id="add-notes"
+              placeholder={t("applications.notesPlaceholder")}
+              {...form.register("notes")}
+            />
+          </Field>
+        </section>
       </div>
 
       {create.isError ? (

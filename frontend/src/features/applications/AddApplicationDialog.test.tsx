@@ -60,7 +60,6 @@ async function createI18n() {
 
 async function renderAddForm(options: {
   initialPayload?: CheckContinuePayload | null;
-  defaultShowOptional?: boolean;
   me?: Me;
 } = {}): Promise<string> {
   const i18n = await createI18n();
@@ -75,7 +74,6 @@ async function renderAddForm(options: {
         <MemoryRouter>
           <AddApplicationForm
             initialPayload={options.initialPayload}
-            defaultShowOptional={options.defaultShowOptional}
             onCancel={() => {}}
             onSaved={() => {}}
             onNavigateExisting={() => {}}
@@ -237,7 +235,20 @@ describe("AddApplicationForm direct entry layout", () => {
     expect(html).toContain(th.jobType.contract);
   });
 
-  it("prefills companyName and automatically reveals grouped optional sections when initialPayload has a url", async () => {
+  it("shows all optional field groups immediately without a collapsible toggle button", async () => {
+    const html = await renderAddForm();
+
+    expect(html).not.toContain('aria-controls="add-optional-section"');
+    expect(html).not.toContain('aria-expanded=');
+    expect(html).toContain(th.applications.groupSource);
+    expect(html).toContain(th.applications.groupDates);
+    expect(html).toContain(th.applications.groupCompensation);
+    expect(html).toContain(th.applications.groupNotes);
+    expect(html).toContain(`id="add-url"`);
+    expect(html).toContain(`id="add-notes"`);
+  });
+
+  it("prefills companyName and url when initialPayload is provided", async () => {
     const html = await renderAddForm({
       initialPayload: {
         query: "https://careers.agoda.com/job/1",
@@ -248,10 +259,6 @@ describe("AddApplicationForm direct entry layout", () => {
 
     expect(html).toContain(`value="Agoda"`);
     expect(html).toContain(`value="https://careers.agoda.com/job/1"`);
-    expect(html).toContain(th.applications.groupSource);
-    expect(html).toContain(th.applications.groupDates);
-    expect(html).toContain(th.applications.groupCompensation);
-    expect(html).toContain(th.applications.groupNotes);
   });
 });
 

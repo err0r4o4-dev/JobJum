@@ -109,8 +109,6 @@ export const en: Messages = {
     channelPlaceholder: "e.g. LinkedIn, company career page",
     locationPlaceholder: "e.g. Bangkok (Hybrid)",
     notesPlaceholder: "Extra context such as recruiter name or prep notes",
-    optionalSection: "Optional details (can be filled later)",
-    optionalSectionHint: "Link, dates, salary, notes",
     groupSource: "Link & source",
     groupDates: "Key dates",
     groupCompensation: "Location & salary",
