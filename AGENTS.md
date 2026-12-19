@@ -44,8 +44,10 @@
 
 - Do not copy the visual design of other websites.
 - Write agent instruction files (`AGENTS.md`, `CLAUDE.md`) in concise, formal English without promotional wording.
-- Write project documentation (`README.md`, `DESIGN.md`, `PLANS.md`) in concise Thai without promotional wording; keep technical terms and code identifiers in English.
-- Keep user-facing UI text primarily in Thai; maintain English translations through `react-i18next`.
+- Write project documentation (`README.md`, `DESIGN.md`, `PLANS.md`) in concise English without promotional wording; translate existing Thai content only in the part being edited, and keep existing headings that other files link to.
+- Let the project owner decide the language of user-facing UI text; ask when a task adds or changes UI text without specifying it. Do not change the language of existing UI text unless asked, and keep the `react-i18next` locales in sync.
+- Write code comments, docstrings, identifiers, test names, and developer log messages in English. Thai test data and quoted UI text may stay in Thai.
+- Comment only what the code cannot show: the reason, a constraint, a non-obvious risk, or documentation that tooling requires. Translate an existing Thai comment only when editing the code it describes, unless the project owner requests a wider cleanup.
 
 ## Domain Rules
 

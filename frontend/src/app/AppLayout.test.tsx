@@ -108,6 +108,22 @@ describe("AppLayout sidebar and header structure", () => {
     expect(aside).not.toContain(sampleMe.name);
   });
 
+  it("renders a plain profile icon without gradient fill or initial letter in the header profile button", async () => {
+    const html = await renderAppLayout("/app", { ...sampleMe, name: "Taitun", email: "taitun@example.com" });
+    const header = extractTag(html, "header");
+    const profileBtnMatch = header.match(
+      new RegExp(`<button[^>]*aria-label="${th.header.profileMenu}"[^>]*>[\\s\\S]*?</button>`),
+    );
+
+    expect(profileBtnMatch).not.toBeNull();
+    expect(profileBtnMatch?.[0]).toContain("<svg");
+    expect(profileBtnMatch?.[0]).not.toContain(">T<");
+    expect(profileBtnMatch?.[0]).not.toContain("bg-gradient-to-r");
+    expect(profileBtnMatch?.[0]).not.toContain("from-cta-from");
+    expect(profileBtnMatch?.[0]).not.toContain("to-cta-to");
+    expect(profileBtnMatch?.[0]).not.toContain("text-cta-foreground");
+  });
+
   it("renders the launch free plan and Pro coming soon card floating in the sidebar footer without a top divider line", async () => {
     const html = await renderAppLayout("/app", sampleMe);
     const aside = extractTag(html, "aside");

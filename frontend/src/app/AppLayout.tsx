@@ -1,4 +1,4 @@
-import { CalendarDays, CheckCircle2, FileText, Home, ListChecks, LogOut, Search, Settings, Sparkles, X } from "lucide-react";
+import { CalendarDays, CheckCircle2, FileText, Home, ListChecks, LogOut, Search, Settings, Sparkles, User, X } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -52,8 +52,6 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
     const q = headerQuery.trim();
     void navigate(q ? `/app/applications?q=${encodeURIComponent(q)}` : "/app/applications");
   };
-
-  const userInitial = (me?.name || me?.email || "?").slice(0, 1).toUpperCase();
 
   return (
     <AddJobContext.Provider value={{ openAddJob }}>
@@ -173,11 +171,6 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
 
             <Button asChild variant="secondary" size="sm" className="hidden sm:inline-flex">
             </Button>
-            <Button asChild variant="ghost" size="icon" className="sm:hidden" aria-label={t("header.todoShortcut")}>
-              <Link to="/app#todo">
-                <ListChecks aria-hidden />
-              </Link>
-            </Button>
             <Button variant="ghost" size="sm" onClick={switchLanguage} aria-label={t("header.switchLanguage")}>
               {t("header.languageShort")}
             </Button>
@@ -185,9 +178,7 @@ export function AppLayout({ headerExtra, floating }: { headerExtra?: ReactNode; 
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
                 <Button variant="ghost" size="icon" aria-label={t("header.profileMenu")} className="rounded-full">
-                  <span className="flex size-8 items-center justify-center rounded-full bg-gradient-to-r from-cta-from to-cta-to text-xs font-bold text-cta-foreground shadow-xs">
-                    {userInitial}
-                  </span>
+                  <User aria-hidden />
                 </Button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
