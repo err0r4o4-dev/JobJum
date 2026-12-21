@@ -110,9 +110,19 @@ Reference: [DESIGN.md (Section B4)](DESIGN.md#b4-data-model-ข้อเสน�
 | `web-quality-skills:accessibility` | Plugin on the project owner's machine | Phases 2, 3, and 4: WCAG 2.2 AA compliance review |
 | `webapp-testing` | Personal skill on the project owner's machine | Ad-hoc local UI checks; write permanent E2E suites using project Playwright tests |
 
-- Use `frontend-design` as the sole primary design skill; do not use overlapping design skills unless approved.
-- Follow [DESIGN.md (Section A12)](DESIGN.md#a12-แนวทางหน้าตา) whenever `frontend-design` conflicts with it.
-- Inform the user when a skill outside `.claude/skills/` is unavailable in the current environment, and never claim to have used it.
+Kilo Code does not load `.claude/skills/`, personal Claude Code skills, or plugins. In Kilo Code, use these global skills instead:
+
+| Skill in the table above | Skill in Kilo Code |
+| --- | --- |
+| `frontend-design` | `ui-ux-pro-max` to choose a visual direction; `impeccable` to review or polish existing UI |
+| `supabase-postgres-best-practices` | None; tell the user it is unavailable |
+| `openai-security:security-best-practices` | `security-best-practices` |
+| `web-quality-skills:accessibility` | `accessibility` |
+| `webapp-testing` | `playwright-cli` |
+
+- Use `frontend-design` as the sole primary design skill outside Kilo Code; do not use overlapping design skills unless approved. The Kilo Code replacements above are approved.
+- Follow [DESIGN.md (Section A12)](DESIGN.md#a12-แนวทางหน้าตา) whenever a design skill conflicts with it.
+- Inform the user when a skill listed for the current environment is unavailable, and never claim to have used it.
 - Obtain approval before adding a new project skill; place it at `.claude/skills/<skill-name>/SKILL.md` and register it in this table.
 
 ## Dependency and Security Rules
